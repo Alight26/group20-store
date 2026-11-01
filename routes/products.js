@@ -1,4 +1,5 @@
 // UI-3 Search / Browse: the product listing (S2) and the product page (S3).
+// UI-4 Filters: the Filters sidebar, chips and Clear all on the same listing.
 // The query building lives in lib/catalog.js; these routes only pick what the page shows.
 const express = require('express');
 const catalog = require('../lib/catalog');
@@ -6,6 +7,7 @@ const catalog = require('../lib/catalog');
 const router = express.Router();
 
 // GET /products?q=shirt&category=Clothing&sort=price_asc&page=2
+//   UI-4 filters: &min=10&max=50&colour=Blue&colour=Black&size=M
 router.get('/products', (req, res) => {
   const settings = catalog.parseListingQuery(req.query);
   const result = catalog.findProducts(settings);
@@ -34,6 +36,15 @@ router.get('/products', (req, res) => {
     ...result,
     sorts: catalog.SORTS,
     pageUrl,
+    // UI-4
+    // Nothing found: only blame the filters when the search and category alone find something.
+    filtersEmptiedIt: result.total === 0 && catalog.hasFilters(settings) && catalog.countProducts(settings) > 0,
+    options: catalog.findFilterOptions(settings),
+    chips: catalog.filterChips(settings),
+    clearUrl: catalog.clearFiltersUrl(settings),
+    // The sort form keeps everything but the sort itself and the page.
+    sortHiddenFields: catalog.listingParams({ ...settings, sort: 'featured', page: 1 }),
+    dollars: catalog.dollars,
   });
 });
 

@@ -1,9 +1,12 @@
 <%- include('partials/header') %>
 <%
   // UI-3: S2 Product Listing / Search Results. From routes/products.js:
-  //   heading, crumb, settings { q, category, sort, page }, products, total, page, totalPages,
-  //   first, last, sorts (the sort menu), pageUrl(n) (a link to page n keeping the other settings).
-  // The filter sidebar is UI-4 (next story).
+  //   heading, crumb, settings { q, category, sort, page, min, max, colours, sizes, messages },
+  //   products, total, page, totalPages, first, last, sorts (the sort menu),
+  //   pageUrl(n) (a link to page n keeping the other settings).
+  // UI-4: the Filters sidebar, chips and Clear all:
+  //   filtersEmptiedIt (no results only because of the filters), options { colours, sizes }, chips [{ text, removeUrl }],
+  //   clearUrl (Clear all), sortHiddenFields ([name, value] pairs), dollars(cents) -> "19.99".
   const resultWord = total === 1 ? 'result' : 'results';
 %>
 <nav aria-label="Breadcrumb">
@@ -13,60 +16,150 @@
   </ol>
 </nav>
 
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-  <div>
-    <h1 class="h3 mb-1"><%= heading %></h1>
+<%# A CSS grid (see .listing in style.css). The heading comes first in the page, so screen readers
+    meet the h1 before "Filters" and phones show the heading and count above the filters.
+    On large screens the Filters panel sits on the left next to both the heading and the results. %>
+<div class="listing">
+  <div class="listing-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <h1 class="h3 mb-1"><%= heading %></h1>
+      <% if (total > 0) { %>
+        <p class="result-count text-secondary mb-0">Showing <%= first %>-<%= last %> of <%= total %> <%= resultWord %><% if (settings.q) { %> for "<%= settings.q %>"<% } %></p>
+        <%# On a phone the Filters panel comes before the products; this link skips past it. %>
+        <a class="d-lg-none small link-dark" href="#results">Skip the filters to the results</a>
+      <% } %>
+    </div>
+
     <% if (total > 0) { %>
-      <p class="result-count text-secondary mb-0">Showing <%= first %>-<%= last %> of <%= total %> <%= resultWord %><% if (settings.q) { %> for "<%= settings.q %>"<% } %></p>
+      <%# A plain GET form: works without JavaScript. A new order starts again at page 1.
+          It keeps the search, category and filters as hidden fields. %>
+      <form class="sort-form d-flex align-items-center gap-2" action="/products" method="get">
+        <% for (const [name, value] of sortHiddenFields) { %><input type="hidden" name="<%= name %>" value="<%= value %>"><% } %>
+        <label for="sort" class="text-nowrap">Sort by:</label>
+        <select id="sort" name="sort" class="form-select">
+          <% for (const [value, option] of Object.entries(sorts)) { %>
+            <option value="<%= value %>"<%= value === settings.sort ? ' selected' : '' %>><%= option.label %></option>
+          <% } %>
+        </select>
+        <button type="submit" class="btn btn-outline-dark">Sort</button>
+      </form>
     <% } %>
   </div>
 
-  <% if (total > 0) { %>
-    <%# A plain GET form: works without JavaScript. A new order starts again at page 1. %>
-    <form class="sort-form d-flex align-items-center gap-2" action="/products" method="get">
+  <aside class="listing-filters" aria-labelledby="filters-heading">
+    <%# UI-4: a plain GET form, so Apply Filters just builds a new URL. It carries the search, category
+        and sort along and leaves the page out, so the results start again at page 1. %>
+    <form class="filter-form filter-panel" action="/products" method="get">
+      <div class="d-flex justify-content-between align-items-baseline border-bottom pb-2 mb-3">
+        <h2 id="filters-heading" class="h5 mb-0">Filters</h2>
+        <a class="clear-filters small" href="<%= clearUrl %>">Clear all</a>
+      </div>
+
       <% if (settings.q) { %><input type="hidden" name="q" value="<%= settings.q %>"><% } %>
       <% if (settings.category) { %><input type="hidden" name="category" value="<%= settings.category %>"><% } %>
-      <label for="sort" class="text-nowrap">Sort by:</label>
-      <select id="sort" name="sort" class="form-select">
-        <% for (const [value, option] of Object.entries(sorts)) { %>
-          <option value="<%= value %>"<%= value === settings.sort ? ' selected' : '' %>><%= option.label %></option>
-        <% } %>
-      </select>
-      <button type="submit" class="btn btn-outline-dark">Sort</button>
+      <% if (settings.sort !== 'featured') { %><input type="hidden" name="sort" value="<%= settings.sort %>"><% } %>
+
+      <fieldset class="mb-4">
+        <legend class="h6">Price</legend>
+        <div class="row g-2">
+          <div class="col-6">
+            <label for="filter-min" class="form-label small mb-1">Min price</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text" aria-hidden="true">$</span>
+              <input id="filter-min" name="min" type="number" min="0" step="0.01" placeholder="min" class="form-control" value="<%= settings.min !== null ? dollars(settings.min) : '' %>">
+            </div>
+          </div>
+          <div class="col-6">
+            <label for="filter-max" class="form-label small mb-1">Max price</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text" aria-hidden="true">$</span>
+              <input id="filter-max" name="max" type="number" min="0" step="0.01" placeholder="max" class="form-control" value="<%= settings.max !== null ? dollars(settings.max) : '' %>">
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <% if (options.colours.length) { %>
+        <fieldset class="mb-4">
+          <legend class="h6">Colour</legend>
+          <% options.colours.forEach((colour, i) => { %>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="filter-colour-<%= i %>" name="colour" value="<%= colour %>"<%= settings.colours.includes(colour) ? ' checked' : '' %>>
+              <label class="form-check-label" for="filter-colour-<%= i %>"><%= colour %></label>
+            </div>
+          <% }) %>
+        </fieldset>
+      <% } %>
+
+      <% if (options.sizes.length) { %>
+        <fieldset class="mb-4">
+          <legend class="h6">Size</legend>
+          <%# Checkboxes that look like buttons (Bootstrap btn-check): Tab to one, Space ticks it. %>
+          <div class="d-flex flex-wrap gap-2">
+            <% options.sizes.forEach((size, i) => { %>
+              <input class="btn-check" type="checkbox" id="filter-size-<%= i %>" name="size" value="<%= size %>"<%= settings.sizes.includes(size) ? ' checked' : '' %>>
+              <label class="btn btn-outline-dark size-option" for="filter-size-<%= i %>"><%= size %></label>
+            <% }) %>
+          </div>
+        </fieldset>
+      <% } %>
+
+      <button type="submit" class="btn btn-dark w-100">Apply Filters</button>
     </form>
-  <% } %>
-</div>
+  </aside>
 
-<% if (total === 0) { %>
-  <div class="panel text-center">
-    <p class="h5 mb-3">
-      <% if (settings.q) { %>No products match "<%= settings.q %>".<% } else if (settings.category) { %>No products in this category.<% } else { %>No products yet.<% } %>
-    </p>
-    <a class="btn btn-dark" href="/products">See all products</a>
-  </div>
-<% } else { %>
-  <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 list-unstyled">
-    <% for (const product of products) { %>
-      <li class="col"><%- include('partials/product-card', { product, headingTag: 'h2' }) %></li>
+  <div id="results" class="listing-results">
+    <% if (settings.messages.length) { %>
+      <div class="filter-messages alert alert-warning py-2" role="alert"><% for (const message of settings.messages) { %>
+        <p class="mb-0"><%= message %></p><% } %>
+      </div>
     <% } %>
-  </ul>
 
-  <% if (totalPages > 1) { %>
-    <nav aria-label="Pages">
-      <ul class="pagination justify-content-center mt-4">
-        <% if (page > 1) { %>
-          <li class="page-item"><a class="page-link" href="<%= pageUrl(page - 1) %>" aria-label="Previous page">&lsaquo;</a></li>
-        <% } %>
-        <% for (let n = 1; n <= totalPages; n += 1) { %>
-          <li class="page-item<%= n === page ? ' active' : '' %>">
-            <a class="page-link" href="<%= pageUrl(n) %>"<% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
-          </li>
-        <% } %>
-        <% if (page < totalPages) { %>
-          <li class="page-item"><a class="page-link" href="<%= pageUrl(page + 1) %>" aria-label="Next page">&rsaquo;</a></li>
+    <% if (chips.length) { %>
+      <ul class="filter-chips list-unstyled d-flex flex-wrap gap-2 mb-3" aria-label="Active filters">
+        <% for (const chip of chips) { %>
+          <li><a class="filter-chip" href="<%= chip.removeUrl %>" aria-label="Remove filter <%= chip.text %>"><%= chip.text %> <span aria-hidden="true">×</span></a></li>
         <% } %>
       </ul>
-    </nav>
-  <% } %>
-<% } %>
+    <% } %>
+
+    <% if (total === 0) { %>
+      <div class="panel text-center">
+        <% if (filtersEmptiedIt) { %>
+          <p class="h5 mb-3">No products match these filters.</p>
+          <a class="clear-filters btn btn-dark" href="<%= clearUrl %>">Clear all</a>
+        <% } else { %>
+          <p class="h5 mb-3">
+            <% if (settings.q) { %>No products match "<%= settings.q %>".<% } else if (settings.category) { %>No products in this category.<% } else { %>No products yet.<% } %>
+          </p>
+          <a class="btn btn-dark" href="/products">See all products</a>
+        <% } %>
+      </div>
+    <% } else { %>
+      <ul class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3 list-unstyled">
+        <% for (const product of products) { %>
+          <li class="col"><%- include('partials/product-card', { product, headingTag: 'h2' }) %></li>
+        <% } %>
+      </ul>
+
+      <% if (totalPages > 1) { %>
+        <nav aria-label="Pages">
+          <ul class="pagination justify-content-center mt-4">
+            <% if (page > 1) { %>
+              <li class="page-item"><a class="page-link" href="<%= pageUrl(page - 1) %>" aria-label="Previous page">&lsaquo;</a></li>
+            <% } %>
+            <% for (let n = 1; n <= totalPages; n += 1) { %>
+              <li class="page-item<%= n === page ? ' active' : '' %>">
+                <a class="page-link" href="<%= pageUrl(n) %>"<% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
+              </li>
+            <% } %>
+            <% if (page < totalPages) { %>
+              <li class="page-item"><a class="page-link" href="<%= pageUrl(page + 1) %>" aria-label="Next page">&rsaquo;</a></li>
+            <% } %>
+          </ul>
+        </nav>
+      <% } %>
+    <% } %>
+  </div>
+</div>
 <%- include('partials/footer') %>

@@ -63,7 +63,7 @@ lib/
   validate-registration.js  Create Account form rules
   auth-token.js           JWT sign/verify and the log-in cookie
   cart.js                 UI-1: the cart rules (add, change, remove, stock checks, guest-cart merge)
-  catalog.js              UI-3: listing query (search, category, sort, pages), featured products
+  catalog.js              UI-3/UI-4: listing query (search, category, filters, sort, pages), featured products
   flash.js                one-time messages shown at the top of the next page
   money.js                formatPrice(cents) -> "$79.99"
 middleware/
@@ -143,8 +143,16 @@ The listing reads these settings from the URL; every page link and the sort menu
 | `category` | `category=Home%20%26%20Kitchen` | only this category (one of the 7) |
 | `sort` | `sort=price_asc` | `featured` (default), `price_asc`, `price_desc`, `name_asc` |
 | `page` | `page=2` | page number; a page past the end shows the last page |
+| `min`, `max` (UI-4) | `min=10&max=19.99` | price in dollars, both ends included; a bad price shows a message and is ignored |
+| `colour` (UI-4) | `colour=Blue&colour=Black` | any of the ticked colours |
+| `size` (UI-4) | `size=M&size=L` | any of the ticked sizes |
 
-The query is built in `lib/catalog.js` (`buildProductQuery`). Filters (UI-4) are added there.
+Filters: the sidebar on the listing sends `min`, `max`, `colour` and `size`. Different filters combine
+(Blue AND size M AND under $50); ticked values inside one filter mean "any of these". The colour and
+size options are the ones in the current search or category. Each active filter shows as a chip whose
+x removes it; Clear all removes every filter but keeps the search, category and sort.
+
+The query is built in `lib/catalog.js` (`buildProductQuery`, `findFilterOptions`).
 
 ## Not in this sprint
 
@@ -152,5 +160,5 @@ Email verification, "Remember me", "Forgot password", the show-password button, 
 to the dashboard, returning to the previous page after log-in, the My Account page, and real Terms /
 Privacy Policy pages. In the cart: shipping, tax, promo codes, the total, Proceed to Checkout, Move to
 wishlist, real product images, and keeping the price from when an item was added (the cart always
-shows the current price). In browsing: filters (UI-4), star ratings and reviews, the wishlist heart,
+shows the current price). In browsing: brand and rating filters, a price slider, star ratings and reviews, the wishlist heart,
 image thumbnails and sub-categories.
