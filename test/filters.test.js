@@ -381,8 +381,43 @@ test('parseListingQuery cleans prices, colours and sizes', () => {
   assert.deepEqual(none.sizes, []);
   assert.deepEqual(none.messages, []);
 
-  const bad = catalog.parseListingQuery({ min: '10.', max: '.5' });
+  // The browser's number box accepts and sends ".5" and ".99", so they are good prices.
+  const noLeadingZero = catalog.parseListingQuery({ min: '.5', max: '$.99' });
+  assert.equal(noLeadingZero.min, 50);
+  assert.equal(noLeadingZero.max, 99);
+  assert.deepEqual(noLeadingZero.messages, []);
+
+  const bad = catalog.parseListingQuery({ min: '10.', max: '.' });
   assert.equal(bad.min, null);
   assert.equal(bad.max, null);
   assert.equal(bad.messages.length, 2);
+  assert.equal(catalog.parseListingQuery({ min: '.123' }).min, null);
+});
+
+test('a price typed without a leading zero (".5") is used, not ignored (AC2)', async () => {
+  const page = await get('/products?category=Clothing&min=.5');
+  assert.deepEqual(messages(page.html), []);
+  assert.deepEqual(cardIds(page.html).sort(), [5, 6, 7, 8]);
+  assert.equal(inputValue(page.html, 'filter-min'), '0.50');
+
+  const max = await get('/products?category=Clothing&max=.5');
+  assert.deepEqual(messages(max.html), []);
+  assert.deepEqual(cardIds(max.html), []);
+  assert.match(max.html, /No products match these filters/);
+});
+
+test('the page heading comes before the Filters heading and panel (screen readers, phones)', async () => {
+  const { html } = await get('/products?category=Clothing');
+  const h1 = html.indexOf('<h1');
+  assert.ok(h1 !== -1);
+  assert.ok(h1 < html.indexOf('id="filters-heading"'), 'h1 before the Filters h2');
+  assert.ok(html.indexOf('class="result-count') < html.indexOf('<form class="filter-form'), 'result count before the filters');
+});
+
+test('a search that matches nothing does not blame the filters', async () => {
+  const page = await get('/products?q=zzzznothing&max=20');
+  assert.doesNotMatch(page.html, /No products match these filters/);
+  assert.match(page.html, /No products match &#34;zzzznothing&#34;\.|No products match "zzzznothing"\./);
+  // The chip and Clear all are still there to undo the price.
+  assert.deepEqual(chips(page.html).map((c) => c.text), ['Up to $20 ×']);
 });

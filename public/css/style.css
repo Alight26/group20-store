@@ -137,3 +137,18 @@ input:focus-visible {
 .filter-panel .clear-filters { color: #222; }
 /* Bootstrap's light-grey checkbox border is hard to see; a darker one meets contrast. */
 .filter-panel .form-check-input { border-color: #666; }
+
+/* UI-4: S2 layout. Heading first in the page; on large screens the Filters panel is a left column
+   next to both the heading and the results (like the wireframe). */
+.listing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+@media (min-width: 992px) {
+  .listing {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    grid-template-areas: "filters head" "filters results";
+    grid-template-rows: auto 1fr;
+    gap: 1rem 1.5rem;
+  }
+  .listing-head { grid-area: head; }
+  .listing-filters { grid-area: filters; }
+  .listing-results { grid-area: results; }
+}

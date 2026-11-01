@@ -5,7 +5,7 @@
   //   products, total, page, totalPages, first, last, sorts (the sort menu),
   //   pageUrl(n) (a link to page n keeping the other settings).
   // UI-4: the Filters sidebar, chips and Clear all:
-  //   filtering (any filter on), options { colours, sizes }, chips [{ text, removeUrl }],
+  //   filtersEmptiedIt (no results only because of the filters), options { colours, sizes }, chips [{ text, removeUrl }],
   //   clearUrl (Clear all), sortHiddenFields ([name, value] pairs), dollars(cents) -> "19.99".
   const resultWord = total === 1 ? 'result' : 'results';
 %>
@@ -16,8 +16,37 @@
   </ol>
 </nav>
 
-<div class="row g-4">
-  <aside class="col-lg-3" aria-labelledby="filters-heading">
+<%# A CSS grid (see .listing in style.css). The heading comes first in the page, so screen readers
+    meet the h1 before "Filters" and phones show the heading and count above the filters.
+    On large screens the Filters panel sits on the left next to both the heading and the results. %>
+<div class="listing">
+  <div class="listing-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <h1 class="h3 mb-1"><%= heading %></h1>
+      <% if (total > 0) { %>
+        <p class="result-count text-secondary mb-0">Showing <%= first %>-<%= last %> of <%= total %> <%= resultWord %><% if (settings.q) { %> for "<%= settings.q %>"<% } %></p>
+        <%# On a phone the Filters panel comes before the products; this link skips past it. %>
+        <a class="d-lg-none small link-dark" href="#results">Skip the filters to the results</a>
+      <% } %>
+    </div>
+
+    <% if (total > 0) { %>
+      <%# A plain GET form: works without JavaScript. A new order starts again at page 1.
+          It keeps the search, category and filters as hidden fields. %>
+      <form class="sort-form d-flex align-items-center gap-2" action="/products" method="get">
+        <% for (const [name, value] of sortHiddenFields) { %><input type="hidden" name="<%= name %>" value="<%= value %>"><% } %>
+        <label for="sort" class="text-nowrap">Sort by:</label>
+        <select id="sort" name="sort" class="form-select">
+          <% for (const [value, option] of Object.entries(sorts)) { %>
+            <option value="<%= value %>"<%= value === settings.sort ? ' selected' : '' %>><%= option.label %></option>
+          <% } %>
+        </select>
+        <button type="submit" class="btn btn-outline-dark">Sort</button>
+      </form>
+    <% } %>
+  </div>
+
+  <aside class="listing-filters" aria-labelledby="filters-heading">
     <%# UI-4: a plain GET form, so Apply Filters just builds a new URL. It carries the search, category
         and sort along and leaves the page out, so the results start again at page 1. %>
     <form class="filter-form filter-panel" action="/products" method="get">
@@ -79,31 +108,7 @@
     </form>
   </aside>
 
-  <div class="col-lg-9">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-      <div>
-        <h1 class="h3 mb-1"><%= heading %></h1>
-        <% if (total > 0) { %>
-          <p class="result-count text-secondary mb-0">Showing <%= first %>-<%= last %> of <%= total %> <%= resultWord %><% if (settings.q) { %> for "<%= settings.q %>"<% } %></p>
-        <% } %>
-      </div>
-
-      <% if (total > 0) { %>
-        <%# A plain GET form: works without JavaScript. A new order starts again at page 1.
-            It keeps the search, category and filters as hidden fields. %>
-        <form class="sort-form d-flex align-items-center gap-2" action="/products" method="get">
-          <% for (const [name, value] of sortHiddenFields) { %><input type="hidden" name="<%= name %>" value="<%= value %>"><% } %>
-          <label for="sort" class="text-nowrap">Sort by:</label>
-          <select id="sort" name="sort" class="form-select">
-            <% for (const [value, option] of Object.entries(sorts)) { %>
-              <option value="<%= value %>"<%= value === settings.sort ? ' selected' : '' %>><%= option.label %></option>
-            <% } %>
-          </select>
-          <button type="submit" class="btn btn-outline-dark">Sort</button>
-        </form>
-      <% } %>
-    </div>
-
+  <div id="results" class="listing-results">
     <% if (settings.messages.length) { %>
       <div class="filter-messages alert alert-warning py-2" role="alert"><% for (const message of settings.messages) { %>
         <p class="mb-0"><%= message %></p><% } %>
@@ -120,7 +125,7 @@
 
     <% if (total === 0) { %>
       <div class="panel text-center">
-        <% if (filtering) { %>
+        <% if (filtersEmptiedIt) { %>
           <p class="h5 mb-3">No products match these filters.</p>
           <a class="clear-filters btn btn-dark" href="<%= clearUrl %>">Clear all</a>
         <% } else { %>

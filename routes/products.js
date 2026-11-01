@@ -37,7 +37,8 @@ router.get('/products', (req, res) => {
     sorts: catalog.SORTS,
     pageUrl,
     // UI-4
-    filtering: catalog.hasFilters(settings),
+    // Nothing found: only blame the filters when the search and category alone find something.
+    filtersEmptiedIt: result.total === 0 && catalog.hasFilters(settings) && catalog.countProducts(settings) > 0,
     options: catalog.findFilterOptions(settings),
     chips: catalog.filterChips(settings),
     clearUrl: catalog.clearFiltersUrl(settings),
