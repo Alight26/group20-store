@@ -208,6 +208,9 @@ test('the quantity cannot go above stock: + at stock and a bigger quantity show 
   // + is disabled at stock, so the row itself says why (no flash message on this first visit).
   assert.equal(cart.html.match(/Only 2 left/g).length, 1);
   assert.match(cartRows(cart.html)[id].html, /Only 2 left/);
+  // The note is tied to the disabled + so screen readers hear why (a real attribute, not escaped text).
+  assert.match(cartRows(cart.html)[id].html, new RegExp(`<button[^>]*value="plus"[^>]*aria-describedby="stock-note-${id}"`));
+  assert.match(cartRows(cart.html)[id].html, new RegExp(`id="stock-note-${id}"`));
 
   await updateCart(client, id, { action: 'plus' });
   cart = await client.request('/cart');
@@ -320,6 +323,10 @@ test('a line whose product sells out stays visible as Out of stock, outside the 
   assert.equal(rows[fine].outOfStock, false);
   assert.equal(cartSubtotal(cart.html), '$15.00');
   assert.equal(headerCount(cart.html), 2);
+  // On a sold-out line both - and + are disabled, and there is no "Only N left" note.
+  assert.match(rows[gone].html, /<button[^>]*value="minus"[^>]*disabled/);
+  assert.match(rows[gone].html, /<button[^>]*value="plus"[^>]*disabled/);
+  assert.doesNotMatch(rows[gone].html, /Only \d+ left/);
 
   // Its quantity cannot be raised while it is out of stock.
   await updateCart(client, gone, { action: 'plus' });

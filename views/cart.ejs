@@ -28,6 +28,8 @@
           </thead>
           <tbody>
             <% for (const line of lines) { %>
+              <%# atStock: the line holds all there is, so + is disabled with an "Only N left" note.
+                  A sold-out line has + disabled too, but its Out of stock badge already says why. %>
               <% const atStock = !line.outOfStock && line.quantity >= line.stock; %>
               <tr class="cart-line<%= line.outOfStock ? ' out-of-stock' : '' %>" data-product-id="<%= line.productId %>">
                 <td>
@@ -56,7 +58,7 @@
                     <input type="hidden" name="productId" value="<%= line.productId %>">
                     <button type="submit" name="action" value="minus" class="btn btn-sm" aria-label="Decrease quantity of <%= line.label %>"<%= line.quantity <= 1 || line.outOfStock ? ' disabled' : '' %>>&minus;</button>
                     <span class="visually-hidden">Quantity:</span><span class="cart-quantity"><%= line.quantity %></span>
-                    <button type="submit" name="action" value="plus" class="btn btn-sm" aria-label="Increase quantity of <%= line.label %>"<%= atStock ? ` disabled aria-describedby="stock-note-${line.productId}"` : '' %>>+</button>
+                    <button type="submit" name="action" value="plus" class="btn btn-sm" aria-label="Increase quantity of <%= line.label %>"<% if (atStock) { %> disabled aria-describedby="stock-note-<%= line.productId %>"<% } else if (line.outOfStock) { %> disabled<% } %>>+</button>
                   </form>
                   <% if (atStock) { %>
                     <%# + is disabled here, so say why: the customer has all there is. %>
