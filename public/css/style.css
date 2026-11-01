@@ -119,3 +119,21 @@ input:focus-visible {
 
 .sort-form .form-select { width: auto; }
 .pagination { --bs-pagination-color: #222; --bs-pagination-active-bg: #444; --bs-pagination-active-border-color: #444; }
+
+/* UI-4: S2 Filters sidebar, size boxes and the active-filter chips. */
+.filter-panel { border: 2px solid #444; padding: 1.25rem; background: #fff; }
+.filter-panel fieldset legend { font-weight: 600; }
+.size-option { min-width: 3rem; }
+.filter-chip {
+  display: inline-block;
+  padding: 0.25rem 0.85rem;
+  border: 1px solid #777;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #222;
+  text-decoration: none;
+}
+.filter-chip:hover { background: #e2e2e2; color: #000; text-decoration: underline; }
+.filter-panel .clear-filters { color: #222; }
+/* Bootstrap's light-grey checkbox border is hard to see; a darker one meets contrast. */
+.filter-panel .form-check-input { border-color: #666; }
