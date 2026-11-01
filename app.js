@@ -63,15 +63,24 @@ app.use((req, res) => {
 // a form that is too large), so give the header safe defaults here.
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err);
+  // Errors from Express's own helpers carry a status (413 too large, 415 bad charset); keep it.
+  const status = err.status >= 400 && err.status < 600 ? err.status : 500;
+  const isCustomerError = status < 500;
+
+  // Never log the whole error object: the body parser attaches the raw form (with the password) to it.
+  // A 4xx gets one short line; a 5xx is a bug, so it also gets the stack trace.
+  if (isCustomerError) console.error(`${status} ${req.method} ${req.path}: ${err.message}`);
+  else console.error(`${status} ${req.method} ${req.path}:`, err.stack || err.message);
+
   res.locals.currentPath = req.path;
   res.locals.user = res.locals.user || null;
   res.locals.flash = res.locals.flash || null;
-  // Errors from Express's own helpers carry a status (413 too large, 415 bad charset); keep it.
-  const status = err.status >= 400 && err.status < 600 ? err.status : 500;
   res.status(status).render('placeholder', {
     title: 'Something went wrong',
-    message: 'Please try again in a moment.',
+    // Trying again will not fix a form the server refused, so ask the customer to check it instead.
+    message: isCustomerError
+      ? 'That form could not be sent. Please check what you entered and try again.'
+      : 'Please try again in a moment.',
   });
 });
 

@@ -130,5 +130,15 @@ test('a password over 72 bytes is rejected, because bcrypt only uses the first 7
   const exactly72 = 'A'.repeat(70) + '1!';
   assert.equal(validateRegistration(valid({ password: exactly72, confirmPassword: exactly72 })).errors.password, undefined);
   const tooLong = 'A'.repeat(71) + '1!';
-  assert.match(validateRegistration(valid({ password: tooLong, confirmPassword: tooLong })).errors.password, /72 characters or fewer/);
+  assert.match(validateRegistration(valid({ password: tooLong, confirmPassword: tooLong })).errors.password, /too long \(72 characters max/);
+});
+
+test('the too-long message explains that some characters count as more than one (AC4)', () => {
+  // 42 characters, but each accented letter is 2 bytes, so 82 bytes in total.
+  const accented = '\u00e9'.repeat(40) + '1!';
+  const { errors } = validateRegistration(valid({ password: accented, confirmPassword: accented }));
+  assert.equal(
+    errors.password,
+    'Password is too long (72 characters max; some accented letters and emoji count as more than one).',
+  );
 });

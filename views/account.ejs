@@ -88,7 +88,7 @@
           <label for="reg-password" class="form-label">Password</label>
           <input id="reg-password" name="password" type="password" class="form-control<%= f.cls %>"
                  autocomplete="new-password"<%- f.aria %> required>
-          <div id="reg-password-hint" class="form-text">Min. 8 characters, 1 number, 1 symbol</div>
+          <div id="reg-password-hint" class="form-text">Min. 8 characters, 1 number, 1 symbol; max. 72</div>
           <% if (errors.password) { %><div id="reg-password-error" class="invalid-feedback d-block"><%= errors.password %></div><% } %>
         </div>
 

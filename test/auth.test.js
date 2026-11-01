@@ -2,6 +2,7 @@
 // They run the real Express app on a free port against an in-memory SQLite database.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { format } = require('node:util');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { startServer, createClient, validForm, db } = require('./helpers/server');
@@ -17,6 +18,22 @@ function findUser(email) {
 function countUsers() {
   return db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
 }
+// Runs fn while catching everything written to the console, so tests can check the server log
+// and so expected errors do not clutter the npm test output.
+async function captureLogs(fn) {
+  const logged = [];
+  const original = { log: console.log, info: console.info, warn: console.warn, error: console.error };
+  for (const name of Object.keys(original)) {
+    // format() turns the arguments into the same text the real console would print.
+    console[name] = (...args) => { logged.push(format(...args)); };
+  }
+  try {
+    await fn();
+  } finally {
+    Object.assign(console, original);
+  }
+  return logged;
+}
 function authCookieLine(setCookies) {
   return setCookies.find((line) => line.startsWith(`${COOKIE_NAME}=`));
 }
@@ -26,7 +43,7 @@ test('GET /account shows both S7 panels with labelled fields (AC15)', async () =
   assert.equal(res.status, 200);
   assert.match(res.html, /<h2[^>]*>Log In<\/h2>/);
   assert.match(res.html, /<h2[^>]*>Create Account<\/h2>/);
-  assert.match(res.html, /Min\. 8 characters, 1 number, 1 symbol/);
+  assert.match(res.html, /Min\. 8 characters, 1 number, 1 symbol; max\. 72/);
   assert.match(res.html, /Continue as Guest/);
   assert.match(res.html, /Passwords are hashed; sessions use short-lived JWT tokens\./);
   // Every input that is not hidden has a <label for="its id">.
@@ -162,19 +179,12 @@ test('the email is stored trimmed and lowercase (AC7)', async () => {
 
 test('the password is stored only as a bcrypt hash, never in the database or logs (AC8)', async () => {
   const plain = 'Plain#Text987';
-  const logged = [];
-  const original = { log: console.log, info: console.info, warn: console.warn, error: console.error };
-  for (const name of Object.keys(original)) {
-    console[name] = (...args) => { logged.push(args.map(String).join(' ')); };
-  }
-  try {
+  const logged = await captureLogs(async () => {
     const res = await createClient(server.base).request('/register', {
       method: 'POST', form: validForm({ email: 'hash@example.com', password: plain, confirmPassword: plain }),
     });
     assert.equal(res.status, 302);
-  } finally {
-    Object.assign(console, original);
-  }
+  });
 
   const user = findUser('hash@example.com');
   assert.match(user.password_hash, /^\$2[aby]\$10\$/);
@@ -324,13 +334,39 @@ test('an unknown page returns a 404 inside the layout', async () => {
 });
 
 test('an oversized form gets the "Something went wrong" page with its real status, not a crash', async () => {
-  const res = await createClient(server.base).request('/register', {
-    method: 'POST', form: validForm({ email: 'big@example.com', password: 'A'.repeat(200 * 1024) }),
+  let res;
+  const logged = await captureLogs(async () => {
+    res = await createClient(server.base).request('/register', {
+      method: 'POST', form: validForm({ email: 'big@example.com', password: 'A'.repeat(200 * 1024) }),
+    });
   });
   assert.equal(res.status, 413);
   assert.match(res.html, /Something went wrong/);
   assert.match(res.html, /Group 20 Store/);
   assert.doesNotMatch(res.html, /ReferenceError|node_modules|\n\s+at /);
+  // Retrying will not help with a 4xx, so the page asks the customer to check the form instead.
+  assert.match(res.html, /That form could not be sent\. Please check what you entered and try again\./);
+  assert.doesNotMatch(res.html, /Please try again in a moment/);
+  // A 4xx is logged as one short line, without a stack trace.
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /413/);
+  assert.doesNotMatch(logged.join('\n'), /\n\s+at /);
+});
+
+test('a rejected form never puts the plain password in the server log (AC8)', async () => {
+  const plain = 'Leak#Check4321';
+  const form = validForm({ email: 'fields@example.com', password: plain, confirmPassword: plain });
+  // More than 1000 fields makes the body parser reject the form and attach the raw body to its error.
+  for (let i = 0; i < 1001; i += 1) form[`extra${i}`] = 'x';
+  let res;
+  const logged = await captureLogs(async () => {
+    res = await createClient(server.base).request('/register', { method: 'POST', form });
+  });
+  assert.equal(res.status, 413);
+  assert.ok(logged.length > 0, 'the error should still be logged');
+  // The raw body is URL-encoded, so look for the password in both forms.
+  const encoded = new URLSearchParams({ p: plain }).toString().slice(2);
+  assert.ok(!logged.some((line) => line.includes(plain) || line.includes(encoded)), 'plain password found in the logs');
 });
 
 test('POST /login with no form body gives the generic error, not a 500 (AC12)', async () => {
@@ -345,7 +381,7 @@ test('a password longer than 72 bytes is rejected over HTTP, since bcrypt ignore
     method: 'POST', form: validForm({ email: 'long@example.com', password: long, confirmPassword: long }),
   });
   assert.equal(res.status, 400);
-  assert.match(res.html, /Password must be 72 characters or fewer\./);
+  assert.match(res.html, /Password is too long \(72 characters max; some accented letters and emoji count as more than one\)\./);
   assert.equal(findUser('long@example.com'), undefined);
 });
 
