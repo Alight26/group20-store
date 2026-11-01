@@ -1,0 +1,72 @@
+<%- include('partials/header') %>
+<%
+  // UI-3: S2 Product Listing / Search Results. From routes/products.js:
+  //   heading, crumb, settings { q, category, sort, page }, products, total, page, totalPages,
+  //   first, last, sorts (the sort menu), pageUrl(n) (a link to page n keeping the other settings).
+  // The filter sidebar is UI-4 (next story).
+  const resultWord = total === 1 ? 'result' : 'results';
+%>
+<nav aria-label="Breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item active" aria-current="page"><%= crumb %></li>
+  </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1"><%= heading %></h1>
+    <% if (total > 0) { %>
+      <p class="result-count text-secondary mb-0">Showing <%= first %>-<%= last %> of <%= total %> <%= resultWord %><% if (settings.q) { %> for "<%= settings.q %>"<% } %></p>
+    <% } %>
+  </div>
+
+  <% if (total > 0) { %>
+    <%# A plain GET form: works without JavaScript. A new order starts again at page 1. %>
+    <form class="sort-form d-flex align-items-center gap-2" action="/products" method="get">
+      <% if (settings.q) { %><input type="hidden" name="q" value="<%= settings.q %>"><% } %>
+      <% if (settings.category) { %><input type="hidden" name="category" value="<%= settings.category %>"><% } %>
+      <label for="sort" class="text-nowrap">Sort by:</label>
+      <select id="sort" name="sort" class="form-select">
+        <% for (const [value, option] of Object.entries(sorts)) { %>
+          <option value="<%= value %>"<%= value === settings.sort ? ' selected' : '' %>><%= option.label %></option>
+        <% } %>
+      </select>
+      <button type="submit" class="btn btn-outline-dark">Sort</button>
+    </form>
+  <% } %>
+</div>
+
+<% if (total === 0) { %>
+  <div class="panel text-center">
+    <p class="h5 mb-3">
+      <% if (settings.q) { %>No products match "<%= settings.q %>".<% } else if (settings.category) { %>No products in this category.<% } else { %>No products yet.<% } %>
+    </p>
+    <a class="btn btn-dark" href="/products">See all products</a>
+  </div>
+<% } else { %>
+  <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 list-unstyled">
+    <% for (const product of products) { %>
+      <li class="col"><%- include('partials/product-card', { product, headingTag: 'h2' }) %></li>
+    <% } %>
+  </ul>
+
+  <% if (totalPages > 1) { %>
+    <nav aria-label="Pages">
+      <ul class="pagination justify-content-center mt-4">
+        <% if (page > 1) { %>
+          <li class="page-item"><a class="page-link" href="<%= pageUrl(page - 1) %>" aria-label="Previous page">&lsaquo;</a></li>
+        <% } %>
+        <% for (let n = 1; n <= totalPages; n += 1) { %>
+          <li class="page-item<%= n === page ? ' active' : '' %>">
+            <a class="page-link" href="<%= pageUrl(n) %>"<% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
+          </li>
+        <% } %>
+        <% if (page < totalPages) { %>
+          <li class="page-item"><a class="page-link" href="<%= pageUrl(page + 1) %>" aria-label="Next page">&rsaquo;</a></li>
+        <% } %>
+      </ul>
+    </nav>
+  <% } %>
+<% } %>
+<%- include('partials/footer') %>

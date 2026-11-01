@@ -1,17 +1,12 @@
-// Simple pages: the home page placeholder and the footer pages.
+// Simple pages: the S1 home page and the footer pages.
 const express = require('express');
-const db = require('../db');
+const { featuredProducts } = require('../lib/catalog');
 
 const router = express.Router();
 
-// Placeholder home page. Lexi's S1 home (UI-3) replaces this route.
-// TEMPORARY (UI-1): it lists every product with Add to cart, so the cart can be used and
-// demoed before the real listing pages exist.
+// UI-3: S1 home. Featured Products = the first 8 products in stock; "View all" opens the listing.
 router.get('/', (req, res) => {
-  const products = db
-    .prepare('SELECT id, name, category, price_cents, colour, size, stock FROM products ORDER BY id')
-    .all();
-  res.render('home', { title: 'Home', products });
+  res.render('home', { title: 'Home', products: featuredProducts(8) });
 });
 
 // Footer pages. Real Privacy Policy and Terms text comes in a later sprint.

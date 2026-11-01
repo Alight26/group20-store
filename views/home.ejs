@@ -1,33 +1,28 @@
 <%- include('partials/header') %>
-<%# Placeholder home page. Lexi's S1 home (UI-3) replaces it. %>
+<%# UI-3: S1 Home - hero banner, Shop by Category tiles, Featured Products (first 8 in stock). %>
 <section class="hero text-center p-5 mb-4">
   <h1 class="h3">Welcome to Group 20 Store</h1>
   <p class="text-secondary">Electronics, clothing, home &amp; kitchen and more.</p>
-  <a class="btn btn-dark px-4" href="/products">Shop Now</a>
+  <a class="btn btn-dark px-4" href="/products">Shop Now &rarr;</a>
 </section>
 
-<%#
-  TEMPORARY (UI-1): every product with an Add to cart button, so the cart can be used before the
-  real pages exist. Lexi's S1 Featured Products and S2 listing replace this whole section.
-%>
-<section aria-labelledby="all-products-heading">
-  <h2 id="all-products-heading" class="h4 mb-3">All Products</h2>
+<section class="mb-4" aria-labelledby="category-heading">
+  <h2 id="category-heading" class="h4 mb-3">Shop by Category</h2>
+  <ul class="category-tiles list-unstyled mb-0">
+    <% for (const category of categories) { %>
+      <li><a class="category-tile" href="/products?category=<%= encodeURIComponent(category) %>"><%= category %></a></li>
+    <% } %>
+  </ul>
+</section>
+
+<section aria-labelledby="featured-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <h2 id="featured-heading" class="h4 mb-0">Featured Products</h2>
+    <a class="link-dark" href="/products">View all &rarr;</a>
+  </div>
   <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 list-unstyled">
     <% for (const product of products) { %>
-      <li class="col">
-        <div class="product-card h-100 d-flex flex-column gap-2 p-3">
-          <div class="img-placeholder" aria-hidden="true">img</div>
-          <h3 class="h6 mb-0"><%= product.name %></h3>
-          <p class="small text-secondary mb-0">
-            <%= [product.colour, product.size && `Size ${product.size}`].filter(Boolean).join(', ') || product.category %>
-          </p>
-          <p class="fw-bold mb-0"><%= formatPrice(product.price_cents) %></p>
-          <p class="small mb-0 <%= product.stock > 0 ? 'text-secondary' : 'text-danger' %>">
-            <%= product.stock > 0 ? `In stock (${product.stock} left)` : 'Out of stock' %>
-          </p>
-          <div class="mt-auto"><%- include('partials/add-to-cart', { product }) %></div>
-        </div>
-      </li>
+      <li class="col"><%- include('partials/product-card', { product }) %></li>
     <% } %>
   </ul>
 </section>

@@ -255,7 +255,7 @@ test('an empty cart says so and links to Continue shopping (AC6)', async () => {
   const cart = await client.request('/cart');
   assert.equal(cart.status, 200);
   assert.match(cart.html, /Your cart is empty/);
-  assert.match(cart.html, /<a[^>]*href="\/"[^>]*>[^<]*Continue shopping/);
+  assert.match(cart.html, /<a[^>]*href="\/products"[^>]*>[^<]*Continue shopping/);
   assert.doesNotMatch(cart.html, /<table/);
 
   // Removing the last line gives the same empty page.
@@ -524,14 +524,15 @@ test('the stepper and Remove have accessible labels naming the product (AC15)', 
   assert.match(row, /<form[^>]*action="\/cart\/remove"[^>]*method="post"/);
 });
 
-test('the home page placeholder lists products with Add to cart, disabled when out of stock', async () => {
-  const inStock = makeProduct({ name: 'Home In Stock' });
-  const outOfStock = makeProduct({ name: 'Home Sold Out', stock: 0 });
-  const home = await createClient(server.base).request('/');
-  assert.match(home.html, new RegExp(`name="productId" value="${inStock}"`));
-  assert.match(home.html, /aria-label="Add Home In Stock \(Black\) to cart"/);
-  const soldOutForm = home.html.slice(home.html.indexOf(`value="${outOfStock}"`));
-  assert.match(soldOutForm, /<button[^>]*disabled[^>]*>Out of stock<\/button>/);
+test('the product page has Add to cart, disabled when out of stock', async () => {
+  const inStock = makeProduct({ name: 'Page In Stock' });
+  const outOfStock = makeProduct({ name: 'Page Sold Out', stock: 0 });
+  const client = createClient(server.base);
+  const inStockPage = await client.request(`/products/${inStock}`);
+  assert.match(inStockPage.html, new RegExp(`name="productId" value="${inStock}"`));
+  assert.match(inStockPage.html, /aria-label="Add Page In Stock \(Black\) to cart"/);
+  const soldOutPage = await client.request(`/products/${outOfStock}`);
+  assert.match(soldOutPage.html, /<button[^>]*disabled[^>]*>Out of stock<\/button>/);
 });
 
 test('cart names are HTML-escaped', async () => {
@@ -572,8 +573,8 @@ test('two variants of one product get labels and messages that say which one (AC
   assert.match(rows[plain].html, /aria-label="Remove Plain Book from cart"/);
 
   // The add-to-cart button uses the same label.
-  const home = await client.request('/');
-  assert.match(home.html, /aria-label="Add Twin Shirt \(Blue, M\) to cart"/);
+  const shirtPage = await client.request(`/products/${shirt}`);
+  assert.match(shirtPage.html, /aria-label="Add Twin Shirt \(Blue, M\) to cart"/);
 });
 
 test('a message is not lost when a second form is sent before the next page loads', async () => {

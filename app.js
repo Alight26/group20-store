@@ -7,8 +7,10 @@ const { loadCurrentUser } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
 const pageRoutes = require('./routes/pages');
 const cartRoutes = require('./routes/cart');
+const productRoutes = require('./routes/products');
 const { countLines, productLabel } = require('./lib/cart');
 const { formatPrice } = require('./lib/money');
+const { CATEGORIES } = require('./lib/catalog');
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 if (IS_PRODUCTION && !process.env.SESSION_SECRET) {
@@ -23,6 +25,8 @@ app.set('views', path.join(__dirname, 'views'));
 app.locals.formatPrice = formatPrice;
 // productLabel(product) -> "Cotton T-Shirt (Blue, M)", used by the Add to cart button.
 app.locals.productLabel = productLabel;
+// The 7 categories (from db/seed.js), for the category bar and the home page tiles.
+app.locals.categories = CATEGORIES;
 
 // Static files (CSS) are served before the session so they never touch it.
 app.use(express.static(path.join(__dirname, 'public')));
@@ -59,16 +63,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// Lets the header underline the current nav link.
+// Lets the header underline the current nav link. The product listing (UI-3) fills in the
+// search words (kept in the search box) and the current category (marked in the category bar).
 app.use((req, res, next) => {
   res.locals.currentPath = req.path;
+  res.locals.searchWords = '';
+  res.locals.currentCategory = '';
   next();
 });
 
 app.use(pageRoutes);
 app.use(authRoutes);
 app.use(cartRoutes);
-// Lexi: app.use(require('./routes/products'));
+app.use(productRoutes);
+// New feature routes go here (see README, Adding a feature).
 
 app.use((req, res) => {
   res.status(404).render('placeholder', {
@@ -95,6 +103,8 @@ app.use((err, req, res, next) => {
   res.locals.user = res.locals.user || null;
   res.locals.flash = res.locals.flash || [];
   res.locals.cartCount = res.locals.cartCount || 0;
+  res.locals.searchWords = res.locals.searchWords || '';
+  res.locals.currentCategory = res.locals.currentCategory || '';
   res.status(status).render('placeholder', {
     title: 'Something went wrong',
     // Trying again will not fix a form the server refused, so ask the customer to check it instead.
