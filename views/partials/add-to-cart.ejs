@@ -3,12 +3,12 @@
     include('partials/add-to-cart', { product })                       just the button (S1, S2)
     include('partials/add-to-cart', { product, showQuantity: true })   with a quantity box (S3)
   (each wrapped in an EJS output tag, the same way the header partial is included)
-  product needs id, name and stock; colour and size are added to the screen-reader label if set.
+  product needs id, name and stock; colour and size are added to the screen-reader label if set
+  (productLabel from lib/cart.js, the same label the cart messages use).
   It posts to /cart/add, which checks the stock and comes back to this page with a message.
 %>
 <%
-  const details = [product.colour, product.size].filter(Boolean).join(', ');
-  const productLabel = details ? `${product.name} (${details})` : product.name;
+  const label = productLabel(product);
   const withQuantity = typeof showQuantity !== 'undefined' && showQuantity;
   const quantityId = `quantity-${product.id}`;
 %>
@@ -21,7 +21,7 @@
         <input id="<%= quantityId %>" class="form-control quantity-input" type="number" name="quantity" value="1" min="1" max="<%= product.stock %>">
       </div>
     <% } %>
-    <button type="submit" class="btn btn-dark" aria-label="Add <%= productLabel %> to cart">Add to cart</button>
+    <button type="submit" class="btn btn-dark" aria-label="Add <%= label %> to cart">Add to cart</button>
   <% } else { %>
     <button type="submit" class="btn btn-outline-secondary" disabled>Out of stock</button>
   <% } %>

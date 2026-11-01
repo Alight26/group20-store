@@ -101,7 +101,7 @@ test('Add to cart puts an in-stock product in the cart, says so and updates Cart
   assert.equal(res.status, 302);
 
   const page = await client.request(res.location);
-  assert.match(page.html, /Added Desk Lamp to your cart/);
+  assert.match(page.html, /Added Desk Lamp \(Black\) to your cart/);
   assert.equal(headerCount(page.html), 1);
 
   const cart = await client.request('/cart');
@@ -205,6 +205,9 @@ test('the quantity cannot go above stock: + at stock and a bigger quantity show 
 
   let cart = await client.request('/cart');
   assert.match(cartRows(cart.html)[id].html, /<button[^>]*value="plus"[^>]*disabled/);
+  // + is disabled at stock, so the row itself says why (no flash message on this first visit).
+  assert.equal(cart.html.match(/Only 2 left/g).length, 1);
+  assert.match(cartRows(cart.html)[id].html, /Only 2 left/);
 
   await updateCart(client, id, { action: 'plus' });
   cart = await client.request('/cart');
@@ -215,6 +218,15 @@ test('the quantity cannot go above stock: + at stock and a bigger quantity show 
   cart = await client.request('/cart');
   assert.match(cart.html, /Only 2 left/);
   assert.equal(cartRows(cart.html)[id].quantity, 2);
+});
+
+test('below stock the row has no "Only N left" note and + is enabled (AC4)', async () => {
+  const client = createClient(server.base);
+  const id = makeProduct({ stock: 5 });
+  await addToCart(client, id, 2);
+  const row = cartRows((await client.request('/cart')).html)[id].html;
+  assert.doesNotMatch(row, /Only \d+ left/);
+  assert.doesNotMatch(row, /<button[^>]*value="plus"[^>]*disabled/);
 });
 
 test('Remove deletes the line and the subtotal updates (AC5)', async () => {
@@ -228,7 +240,7 @@ test('Remove deletes the line and the subtotal updates (AC5)', async () => {
   assert.equal(res.status, 302);
   assert.equal(res.location, '/cart');
   const cart = await client.request('/cart');
-  assert.match(cart.html, /Removed Drop Me from your cart/);
+  assert.match(cart.html, /Removed Drop Me \(Black\) from your cart/);
   const rows = cartRows(cart.html);
   assert.deepEqual(Object.keys(rows), [String(keep)]);
   assert.equal(cartSubtotal(cart.html), '$5.00');
@@ -255,7 +267,7 @@ test('an out-of-stock product cannot be added (AC7)', async () => {
   const id = makeProduct({ name: 'Sold Out Speaker', stock: 0 });
   const res = await addToCart(client, id);
   const page = await client.request(res.location);
-  assert.match(page.html, /Sorry, Sold Out Speaker is out of stock\./);
+  assert.match(page.html, /Sorry, Sold Out Speaker \(Black\) is out of stock\./);
   assert.equal(headerCount(page.html), 0);
   assert.match((await client.request('/cart')).html, /Your cart is empty/);
 });
@@ -284,7 +296,7 @@ test('when stock drops below the cart quantity, the quantity is lowered with a m
   setStock(id, 2);
 
   const cart = await client.request('/cart');
-  assert.match(cart.html, /Only 2 left of Shrinking Stock/);
+  assert.match(cart.html, /Only 2 left of Shrinking Stock \(Black\)/);
   assert.equal(cartRows(cart.html)[id].quantity, 2);
   assert.equal(cartSubtotal(cart.html), '$20.00');
 
@@ -312,7 +324,7 @@ test('a line whose product sells out stays visible as Out of stock, outside the 
   // Its quantity cannot be raised while it is out of stock.
   await updateCart(client, gone, { action: 'plus' });
   cart = await client.request('/cart');
-  assert.match(cart.html, /Sorry, Gone Gadget is out of stock\./);
+  assert.match(cart.html, /Sorry, Gone Gadget \(Black\) is out of stock\./);
 
   await removeFromCart(client, gone);
   cart = await client.request('/cart');
@@ -432,21 +444,25 @@ test('on log in the guest cart merges into the account cart, capped at stock, th
 
   await logIn(guest, email);
   const home = await guest.request('/');
-  assert.match(home.html, /Only 4 left of In Both Carts/);
-  assert.match(home.html, /Sorry, Sells Out Soon is out of stock\./);
+  assert.match(home.html, /Only 4 left of In Both Carts \(Black\)/);
+  assert.match(home.html, /Sorry, Sells Out Soon \(Black\) is out of stock\./);
 
   assert.deepEqual(linesInDatabase(email), [
     { productId: both, quantity: 4 },
     { productId: accountOnly, quantity: 1 },
     { productId: guestOnly, quantity: 2 },
+    // A sold-out line is kept (marked Out of stock on the cart page), the same as in an account cart.
+    { productId: soldOut, quantity: 1 },
   ]);
-  assert.equal(headerCount(home.html), 3);
+  assert.equal(headerCount(home.html), 4);
+  const merged = cartRows((await guest.request('/cart')).html);
+  assert.equal(merged[soldOut].outOfStock, true);
 
   // The guest cart is cleared: logging out shows an empty cart, and logging in again adds nothing twice.
   await logOut(guest);
   assert.match((await guest.request('/cart')).html, /Your cart is empty/);
   await logIn(guest, email);
-  assert.deepEqual(linesInDatabase(email).map((line) => line.quantity), [4, 1, 2]);
+  assert.deepEqual(linesInDatabase(email).map((line) => line.quantity), [4, 1, 2, 1]);
 });
 
 test('on sign-up the guest cart becomes the new account cart (AC13)', async () => {
@@ -493,9 +509,9 @@ test('the stepper and Remove have accessible labels naming the product (AC15)', 
   const id = makeProduct({ name: 'Label Check' });
   await addToCart(client, id, 2);
   const row = cartRows((await client.request('/cart')).html)[id].html;
-  assert.match(row, /aria-label="Decrease quantity of Label Check"/);
-  assert.match(row, /aria-label="Increase quantity of Label Check"/);
-  assert.match(row, /aria-label="Remove Label Check from cart"/);
+  assert.match(row, /aria-label="Decrease quantity of Label Check \(Black\)"/);
+  assert.match(row, /aria-label="Increase quantity of Label Check \(Black\)"/);
+  assert.match(row, /aria-label="Remove Label Check \(Black\) from cart"/);
   // Real buttons inside forms, so they work with the keyboard and without JavaScript.
   assert.match(row, /<form[^>]*action="\/cart\/update"[^>]*method="post"/);
   assert.match(row, /<form[^>]*action="\/cart\/remove"[^>]*method="post"/);
@@ -518,4 +534,51 @@ test('cart names are HTML-escaped', async () => {
   const cart = await client.request('/cart');
   assert.doesNotMatch(cart.html, /<b>Bold<\/b>/);
   assert.match(cart.html, /&lt;b&gt;Bold&lt;\/b&gt; Box/);
+});
+
+test('two variants of one product get labels and messages that say which one (AC1, AC7, AC8, AC15)', async () => {
+  const client = createClient(server.base);
+  const black = makeProduct({ name: 'Twin Headphones', colour: 'Black', stock: 5 });
+  const white = makeProduct({ name: 'Twin Headphones', colour: 'White', stock: 2 });
+  const red = makeProduct({ name: 'Twin Headphones', colour: 'Red', stock: 0 });
+  const shirt = makeProduct({ name: 'Twin Shirt', colour: 'Blue', size: 'M' });
+  const plain = makeProduct({ name: 'Plain Book', colour: null });
+
+  let page = await client.request((await addToCart(client, white)).location);
+  assert.match(page.html, /Added Twin Headphones \(White\) to your cart/);
+  page = await client.request((await addToCart(client, white, 5)).location);
+  assert.match(page.html, /Only 2 left of Twin Headphones \(White\)/);
+  page = await client.request((await addToCart(client, red)).location);
+  assert.match(page.html, /Sorry, Twin Headphones \(Red\) is out of stock\./);
+  await addToCart(client, black);
+  page = await client.request((await addToCart(client, shirt)).location);
+  assert.match(page.html, /Added Twin Shirt \(Blue, M\) to your cart/);
+  page = await client.request((await addToCart(client, plain)).location);
+  assert.match(page.html, /Added Plain Book to your cart/);
+
+  const rows = cartRows((await client.request('/cart')).html);
+  assert.match(rows[black].html, /aria-label="Remove Twin Headphones \(Black\) from cart"/);
+  assert.match(rows[white].html, /aria-label="Remove Twin Headphones \(White\) from cart"/);
+  assert.match(rows[white].html, /aria-label="Increase quantity of Twin Headphones \(White\)"/);
+  assert.match(rows[black].html, /aria-label="Decrease quantity of Twin Headphones \(Black\)"/);
+  assert.match(rows[shirt].html, /aria-label="Remove Twin Shirt \(Blue, M\) from cart"/);
+  assert.match(rows[plain].html, /aria-label="Remove Plain Book from cart"/);
+
+  // The add-to-cart button uses the same label.
+  const home = await client.request('/');
+  assert.match(home.html, /aria-label="Add Twin Shirt \(Blue, M\) to cart"/);
+});
+
+test('a message is not lost when a second form is sent before the next page loads', async () => {
+  const client = createClient(server.base);
+  const first = makeProduct({ name: 'Quick One', colour: null });
+  const second = makeProduct({ name: 'Quick Two', colour: null });
+  // Two Add to cart POSTs back to back (a fast double-submit), then the page.
+  await addToCart(client, first);
+  await addToCart(client, second);
+  const page = await client.request('/cart');
+  assert.match(page.html, /Added Quick One to your cart/);
+  assert.match(page.html, /Added Quick Two to your cart/);
+  // Shown once, then gone.
+  assert.doesNotMatch((await client.request('/cart')).html, /Added Quick/);
 });

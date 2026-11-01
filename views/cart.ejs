@@ -1,7 +1,8 @@
 <%- include('partials/header') %>
 <%
-  // S4 Shopping Cart. lines = [{ productId, name, colour, size, priceCents, stock, quantity,
+  // S4 Shopping Cart. lines = [{ productId, name, label, colour, size, priceCents, stock, quantity,
   // lineSubtotalCents, outOfStock }], subtotalCents leaves out the out-of-stock lines.
+  // label is the name plus colour/size, so screen readers can tell two variants apart.
   // Shipping, tax, promo code, Total, Proceed to Checkout and Move to wishlist come in Sprint 2.
   const itemWord = lines.length === 1 ? 'item' : 'items';
 %>
@@ -27,6 +28,7 @@
           </thead>
           <tbody>
             <% for (const line of lines) { %>
+              <% const atStock = !line.outOfStock && line.quantity >= line.stock; %>
               <tr class="cart-line<%= line.outOfStock ? ' out-of-stock' : '' %>" data-product-id="<%= line.productId %>">
                 <td>
                   <div class="d-flex align-items-center gap-3">
@@ -43,7 +45,7 @@
                       <% } %>
                       <form action="/cart/remove" method="post" class="mt-1">
                         <input type="hidden" name="productId" value="<%= line.productId %>">
-                        <button type="submit" class="btn btn-link btn-sm p-0 link-dark" aria-label="Remove <%= line.name %> from cart">Remove</button>
+                        <button type="submit" class="btn btn-link btn-sm p-0 link-dark" aria-label="Remove <%= line.label %> from cart">Remove</button>
                       </form>
                     </div>
                   </div>
@@ -52,10 +54,14 @@
                 <td>
                   <form action="/cart/update" method="post" class="stepper">
                     <input type="hidden" name="productId" value="<%= line.productId %>">
-                    <button type="submit" name="action" value="minus" class="btn btn-sm" aria-label="Decrease quantity of <%= line.name %>"<%= line.quantity <= 1 || line.outOfStock ? ' disabled' : '' %>>&minus;</button>
+                    <button type="submit" name="action" value="minus" class="btn btn-sm" aria-label="Decrease quantity of <%= line.label %>"<%= line.quantity <= 1 || line.outOfStock ? ' disabled' : '' %>>&minus;</button>
                     <span class="visually-hidden">Quantity:</span><span class="cart-quantity"><%= line.quantity %></span>
-                    <button type="submit" name="action" value="plus" class="btn btn-sm" aria-label="Increase quantity of <%= line.name %>"<%= line.quantity >= line.stock ? ' disabled' : '' %>>+</button>
+                    <button type="submit" name="action" value="plus" class="btn btn-sm" aria-label="Increase quantity of <%= line.label %>"<%= atStock ? ` disabled aria-describedby="stock-note-${line.productId}"` : '' %>>+</button>
                   </form>
+                  <% if (atStock) { %>
+                    <%# + is disabled here, so say why: the customer has all there is. %>
+                    <div id="stock-note-<%= line.productId %>" class="small text-warning-emphasis mt-1">Only <%= line.stock %> left</div>
+                  <% } %>
                 </td>
                 <% if (line.outOfStock) { %>
                   <td class="line-subtotal small text-secondary">Not included</td>

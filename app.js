@@ -7,7 +7,7 @@ const { loadCurrentUser } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
 const pageRoutes = require('./routes/pages');
 const cartRoutes = require('./routes/cart');
-const { countLines } = require('./lib/cart');
+const { countLines, productLabel } = require('./lib/cart');
 const { formatPrice } = require('./lib/money');
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -21,6 +21,8 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 // formatPrice(7999) -> "$79.99", usable in every view.
 app.locals.formatPrice = formatPrice;
+// productLabel(product) -> "Cotton T-Shirt (Blue, M)", used by the Add to cart button.
+app.locals.productLabel = productLabel;
 
 // Static files (CSS) are served before the session so they never touch it.
 app.use(express.static(path.join(__dirname, 'public')));
@@ -38,9 +40,14 @@ app.use(
 );
 
 // Flash messages (lib/flash.js) are shown on the next page only, then removed.
+// Only a GET (a page being shown) takes them. A form POST just redirects, so if it took them, a
+// message from an earlier POST would be lost when two forms are sent before the next page loads.
 app.use((req, res, next) => {
-  res.locals.flash = req.session.flash || [];
-  delete req.session.flash;
+  res.locals.flash = [];
+  if (req.method === 'GET') {
+    res.locals.flash = req.session.flash || [];
+    delete req.session.flash;
+  }
   next();
 });
 
