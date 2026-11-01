@@ -1,6 +1,6 @@
 <%
   // Global layout for every customer screen (wireframes S1-S7): header, category bar, flash banner.
-  const categories = ['Electronics', 'Clothing', 'Home & Kitchen', 'Sports', 'Books', 'Toys', 'Beauty'];
+  // categories (app.locals) is the list of 7 from db/seed.js.
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/products', label: 'Categories' },
@@ -8,7 +8,19 @@
   ];
   // The S7 form posts to /register and /login, which are still the Account page.
   const accountPaths = ['/account', '/register', '/login'];
-  const isCurrent = (href) => currentPath === href || (href === '/account' && accountPaths.includes(currentPath));
+  // The listing and every product page belong to "Categories".
+  const isProductPage = currentPath === '/products' || currentPath.startsWith('/products/');
+  const isCurrent = (href) =>
+    currentPath === href ||
+    (href === '/account' && accountPaths.includes(currentPath)) ||
+    (href === '/products' && isProductPage);
+  // Listing and product pages have a breadcrumb that already says "current page", so the
+  // header links there say aria-current="true" (current item) and a screen reader announces
+  // "current page" only once. Pages without a breadcrumb (Home, Cart, Account) keep "page".
+  const currentValue = isProductPage ? 'true' : 'page';
+  // Category bar: "All" is current on the plain listing, a category on its own listing.
+  const onListing = currentPath === '/products';
+  const allIsCurrent = onListing && !currentCategory && !searchWords;
 %>
 <!doctype html>
 <html lang="en">
@@ -31,7 +43,7 @@
 
       <form class="search-form d-flex flex-grow-1" action="/products" method="get" role="search">
         <label for="site-search" class="visually-hidden">Search products</label>
-        <input id="site-search" class="form-control" type="search" name="q" placeholder="Search products...">
+        <input id="site-search" class="form-control" type="search" name="q" placeholder="Search products..." value="<%= searchWords %>">
         <button class="btn btn-outline-dark ms-1" type="submit">Search</button>
       </form>
 
@@ -39,7 +51,7 @@
         <ul class="nav align-items-center">
           <% for (const link of navLinks) { %>
             <li class="nav-item">
-              <a class="nav-link<%= isCurrent(link.href) ? ' active' : '' %>" href="<%= link.href %>"<% if (isCurrent(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+              <a class="nav-link<%= isCurrent(link.href) ? ' active' : '' %>" href="<%= link.href %>"<% if (isCurrent(link.href)) { %> aria-current="<%= currentValue %>"<% } %>><%= link.label %></a>
             </li>
           <% } %>
           <li class="nav-item">
@@ -64,9 +76,10 @@
 
   <nav class="category-bar border-bottom" aria-label="Categories">
     <ul class="container-xl nav justify-content-between flex-nowrap overflow-auto">
-      <li class="nav-item"><a class="nav-link" href="/products">All</a></li>
+      <li class="nav-item"><a class="nav-link<%= allIsCurrent ? ' active' : '' %>" href="/products"<% if (allIsCurrent) { %> aria-current="true"<% } %>>All</a></li>
       <% for (const category of categories) { %>
-        <li class="nav-item"><a class="nav-link" href="/products?category=<%= encodeURIComponent(category) %>"><%= category %></a></li>
+        <% const current = onListing && currentCategory === category; %>
+        <li class="nav-item"><a class="nav-link<%= current ? ' active' : '' %>" href="/products?category=<%= encodeURIComponent(category) %>"<% if (current) { %> aria-current="true"<% } %>><%= category %></a></li>
       <% } %>
     </ul>
   </nav>

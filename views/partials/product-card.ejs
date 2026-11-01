@@ -1,0 +1,23 @@
+<%#
+  UI-3: one product card (S1 Featured Products, S2 listing).
+    include('partials/product-card', { product })                      card title is an h3 (home)
+    include('partials/product-card', { product, headingTag: 'h2' })    card title is an h2 (listing)
+  (each wrapped in an EJS output tag, like the other partials)
+  product needs id, name, category, price_cents, colour, size, stock.
+  The name links to the product page (S3); "stretched-link" makes the whole card clickable.
+  The link's label names the variant ("Cotton T-Shirt (Blue, M)") so two colours are told apart.
+%>
+<%
+  const tag = typeof headingTag !== 'undefined' ? headingTag : 'h3';
+  const details = [product.colour, product.size && `Size ${product.size}`].filter(Boolean).join(', ');
+%>
+<article class="product-card h-100 d-flex flex-column gap-2 p-3 position-relative" data-product-id="<%= product.id %>">
+  <div class="img-placeholder" aria-hidden="true">img</div>
+  <<%= tag %> class="h6 mb-0"><a class="stretched-link product-link" href="/products/<%= product.id %>" aria-label="<%= productLabel(product) %>"><%= product.name %></a></<%= tag %>>
+  <p class="small text-secondary mb-0"><%= details || product.category %></p>
+  <p class="fw-bold mb-0"><%= formatPrice(product.price_cents) %></p>
+  <p class="small mb-0 <%= product.stock > 0 ? 'text-secondary' : 'text-danger' %>">
+    <%= product.stock > 0 ? `In stock (${product.stock} left)` : 'Out of stock' %>
+  </p>
+  <div class="mt-auto card-actions"><%- include('add-to-cart', { product }) %></div>
+</article>

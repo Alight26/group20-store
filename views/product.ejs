@@ -1,0 +1,56 @@
+<%- include('partials/header') %>
+<%
+  // UI-3: S3 Product Detail. From routes/products.js: product, and variants = every row with the
+  // same name (this one included), shown as the Colour buttons.
+  // Star ratings, thumbnails, the Wishlist button and the Reviews tab come in Sprint 2.
+  const variantText = (row) => [row.colour, row.size].filter(Boolean).join(', ');
+%>
+<nav aria-label="Breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/products?category=<%= encodeURIComponent(product.category) %>"><%= product.category %></a></li>
+    <li class="breadcrumb-item active" aria-current="page"><%= product.name %></li>
+  </ol>
+</nav>
+
+<div class="row g-4 g-lg-5">
+  <div class="col-md-5">
+    <div class="img-placeholder" aria-hidden="true">product image</div>
+  </div>
+
+  <div class="col-md-7">
+    <h1 class="h2 mb-2"><%= product.name %></h1>
+    <p class="d-flex align-items-baseline gap-3 mb-3">
+      <span class="h3 fw-bold mb-0"><%= formatPrice(product.price_cents) %></span>
+      <% if (product.stock > 0) { %>
+        <span class="text-secondary">In stock (<%= product.stock %> left)</span>
+      <% } else { %>
+        <span class="text-danger fw-semibold">Out of stock</span>
+      <% } %>
+    </p>
+
+    <% if (product.description) { %>
+      <p class="mb-4"><%= product.description %></p>
+    <% } %>
+
+    <% if (product.colour) { %>
+      <p id="colour-label" class="fw-semibold mb-1">Colour: <%= product.colour %></p>
+      <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-labelledby="colour-label">
+        <% for (const row of variants) { %>
+          <% if (row.id === product.id) { %>
+            <a class="btn btn-outline-dark active" href="/products/<%= row.id %>" aria-current="page"><%= variantText(row) %></a>
+          <% } else { %>
+            <a class="btn btn-outline-dark" href="/products/<%= row.id %>"><%= variantText(row) %></a>
+          <% } %>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (product.size) { %>
+      <p class="fw-semibold mb-3">Size: <%= product.size %></p>
+    <% } %>
+
+    <%- include('partials/add-to-cart', { product, showQuantity: true }) %>
+  </div>
+</div>
+<%- include('partials/footer') %>

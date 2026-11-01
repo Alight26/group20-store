@@ -85,3 +85,37 @@ input:focus-visible {
 
 .order-summary dl { margin-bottom: 0; }
 .quantity-input { width: 5.5rem; }
+
+/* UI-3: S1 category tiles, product cards (whole card clickable), the S3 image and colour buttons. */
+.category-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+}
+.category-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 6rem;
+  padding: 1rem;
+  border: 2px solid #444;
+  background: #f2f2f2;
+  color: #222;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+.category-tile:hover { background: #e6e6e6; color: #000; text-decoration: underline; }
+
+.product-link { color: #222; text-decoration: none; }
+.product-card:hover .product-link { text-decoration: underline; }
+/* The name link stretches over the card; the Add to cart form sits above it so it stays clickable. */
+.product-card .card-actions { position: relative; z-index: 2; }
+
+.category-bar .nav-link.active { font-weight: 700; text-decoration: underline; text-underline-offset: 0.4rem; }
+
+.breadcrumb { --bs-breadcrumb-divider: '›'; }
+.breadcrumb a { color: #444; }
+
+.sort-form .form-select { width: auto; }
+.pagination { --bs-pagination-color: #222; --bs-pagination-active-bg: #444; --bs-pagination-active-border-color: #444; }

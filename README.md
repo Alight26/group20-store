@@ -63,6 +63,7 @@ lib/
   validate-registration.js  Create Account form rules
   auth-token.js           JWT sign/verify and the log-in cookie
   cart.js                 UI-1: the cart rules (add, change, remove, stock checks, guest-cart merge)
+  catalog.js              UI-3: listing query (search, category, sort, pages), featured products
   flash.js                one-time messages shown at the top of the next page
   money.js                formatPrice(cents) -> "$79.99"
 middleware/
@@ -70,14 +71,18 @@ middleware/
 routes/
   auth.js                 UI-6: GET /account, POST /register, POST /login, POST /logout
   cart.js                 UI-1: GET /cart, POST /cart/add, POST /cart/update, POST /cart/remove
-  pages.js                home page placeholder, Privacy / Terms / Contact placeholders
+  products.js             UI-3: GET /products (listing + search), GET /products/:id (product page)
+  pages.js                S1 home page, Privacy / Terms / Contact placeholders
 views/
   partials/header.ejs     header, search, nav, category bar, flash message
   partials/footer.ejs     footer
   partials/add-to-cart.ejs  the Add to cart button for one product
+  partials/product-card.ejs  one product card (home and listing)
   cart.ejs                S4 Shopping Cart
   account.ejs             S7 Log In / Create Account
-  home.ejs                placeholder home (replaced by S1)
+  home.ejs                S1 Home
+  products.ejs            S2 Product Listing / Search Results
+  product.ejs             S3 Product Detail
   placeholder.ejs         simple page for placeholders and errors
 public/css/style.css      small additions to Bootstrap
 test/                     node:test tests (*.test.js) and helpers
@@ -122,8 +127,24 @@ It shows "Out of stock" (disabled) when `stock` is 0. The checks happen on the s
   saved cart (same product: quantities added, capped at the stock), then the guest cart is cleared.
 - `Cart (N)` in the header is the number of lines in the cart, not the number of units.
 
-The home page currently lists every product with an Add to cart button. That list is temporary,
-until the S1 home and S2 listing pages replace it.
+## Browse and search (UI-3)
+
+| Route | What it shows |
+|---|---|
+| `GET /` | S1 home: hero with Shop Now, Shop by Category tiles, the first 8 products in stock |
+| `GET /products` | S2 listing: 12 products per page, with a result count, sort menu and page links |
+| `GET /products/:id` | S3 product page: price, stock, description, other colours, quantity, Add to cart |
+
+The listing reads these settings from the URL; every page link and the sort menu keep them:
+
+| Param | Example | Meaning |
+|---|---|---|
+| `q` | `q=cotton blue` | search: every word must appear in the name, description, category or colour (capitals ignored) |
+| `category` | `category=Home%20%26%20Kitchen` | only this category (one of the 7) |
+| `sort` | `sort=price_asc` | `featured` (default), `price_asc`, `price_desc`, `name_asc` |
+| `page` | `page=2` | page number; a page past the end shows the last page |
+
+The query is built in `lib/catalog.js` (`buildProductQuery`). Filters (UI-4) are added there.
 
 ## Not in this sprint
 
@@ -131,4 +152,5 @@ Email verification, "Remember me", "Forgot password", the show-password button, 
 to the dashboard, returning to the previous page after log-in, the My Account page, and real Terms /
 Privacy Policy pages. In the cart: shipping, tax, promo codes, the total, Proceed to Checkout, Move to
 wishlist, real product images, and keeping the price from when an item was added (the cart always
-shows the current price).
+shows the current price). In browsing: filters (UI-4), star ratings and reviews, the wishlist heart,
+image thumbnails and sub-categories.
