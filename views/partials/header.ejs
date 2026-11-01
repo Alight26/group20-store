@@ -14,6 +14,10 @@
     currentPath === href ||
     (href === '/account' && accountPaths.includes(currentPath)) ||
     (href === '/products' && isProductPage);
+  // Listing and product pages have a breadcrumb that already says "current page", so the
+  // header links there say aria-current="true" (current item) and a screen reader announces
+  // "current page" only once. Pages without a breadcrumb (Home, Cart, Account) keep "page".
+  const currentValue = isProductPage ? 'true' : 'page';
   // Category bar: "All" is current on the plain listing, a category on its own listing.
   const onListing = currentPath === '/products';
   const allIsCurrent = onListing && !currentCategory && !searchWords;
@@ -47,7 +51,7 @@
         <ul class="nav align-items-center">
           <% for (const link of navLinks) { %>
             <li class="nav-item">
-              <a class="nav-link<%= isCurrent(link.href) ? ' active' : '' %>" href="<%= link.href %>"<% if (isCurrent(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+              <a class="nav-link<%= isCurrent(link.href) ? ' active' : '' %>" href="<%= link.href %>"<% if (isCurrent(link.href)) { %> aria-current="<%= currentValue %>"<% } %>><%= link.label %></a>
             </li>
           <% } %>
           <li class="nav-item">
@@ -72,10 +76,10 @@
 
   <nav class="category-bar border-bottom" aria-label="Categories">
     <ul class="container-xl nav justify-content-between flex-nowrap overflow-auto">
-      <li class="nav-item"><a class="nav-link<%= allIsCurrent ? ' active' : '' %>" href="/products"<% if (allIsCurrent) { %> aria-current="page"<% } %>>All</a></li>
+      <li class="nav-item"><a class="nav-link<%= allIsCurrent ? ' active' : '' %>" href="/products"<% if (allIsCurrent) { %> aria-current="true"<% } %>>All</a></li>
       <% for (const category of categories) { %>
         <% const current = onListing && currentCategory === category; %>
-        <li class="nav-item"><a class="nav-link<%= current ? ' active' : '' %>" href="/products?category=<%= encodeURIComponent(category) %>"<% if (current) { %> aria-current="page"<% } %>><%= category %></a></li>
+        <li class="nav-item"><a class="nav-link<%= current ? ' active' : '' %>" href="/products?category=<%= encodeURIComponent(category) %>"<% if (current) { %> aria-current="true"<% } %>><%= category %></a></li>
       <% } %>
     </ul>
   </nav>

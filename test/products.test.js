@@ -119,9 +119,11 @@ test('All, Categories and Shop Now open the listing with every product (AC2)', a
   assert.deepEqual(breadcrumb(all.html), ['Home', 'All products']);
   assert.deepEqual(cardIds(all.html), idsWhere('ORDER BY id LIMIT 12'));
   assert.equal(resultCount(all.html), `Showing 1-12 of ${totalProducts()} results`);
-  // On the listing, Categories and All are the current links.
-  assert.match(all.html, /<a class="nav-link active" href="\/products" aria-current="page">Categories<\/a>/);
-  assert.match(all.html, /<a class="nav-link active" href="\/products" aria-current="page">All<\/a>/);
+  // On the listing, Categories and All are the current links. Only the breadcrumb says
+  // "current page", so a screen reader announces it once; the header links say "true".
+  assert.match(all.html, /<a class="nav-link active" href="\/products" aria-current="true">Categories<\/a>/);
+  assert.match(all.html, /<a class="nav-link active" href="\/products" aria-current="true">All<\/a>/);
+  assert.equal(all.html.match(/aria-current="page"/g).length, 2); // breadcrumb + page 1 link
 });
 
 // ---------- AC3 Category ----------
@@ -134,8 +136,10 @@ test('a category shows only that category, with heading and breadcrumb (AC3)', a
   assert.deepEqual(cardIds(page.html), idsWhere("WHERE category = 'Home & Kitchen' ORDER BY id"));
   assert.deepEqual(cardIds(page.html), [9, 10, 11]);
   assert.equal(resultCount(page.html), 'Showing 1-3 of 3 results');
-  // The category bar marks it as the current one.
-  assert.match(page.html, /<a class="nav-link active" href="\/products\?category=Home%20%26%20Kitchen" aria-current="page">Home &amp; Kitchen<\/a>/);
+  // The category bar marks it as the current one; only the breadcrumb says "current page".
+  assert.match(page.html, /<a class="nav-link active" href="\/products\?category=Home%20%26%20Kitchen" aria-current="true">Home &amp; Kitchen<\/a>/);
+  assert.match(page.html, /<a class="nav-link active" href="\/products" aria-current="true">Categories<\/a>/);
+  assert.deepEqual(page.html.match(/aria-current="page"/g), ['aria-current="page"']);
 
   // Capitals do not matter in the URL either.
   const lower = await get('/products?category=electronics');
@@ -266,6 +270,12 @@ test('sort by Featured, price both ways and name A-Z (AC7)', async () => {
     assert.ok(form.includes(`>${label}</option>`), label);
   }
   assert.match(form, /<button[^>]*type="submit"/);
+
+  // On a category listing the sort form keeps the category too.
+  const toys = await get('/products?category=Toys&sort=name_asc');
+  const toysForm = toys.html.match(/<form[^>]*class="sort-form[\s\S]*?<\/form>/)[0];
+  assert.match(toysForm, /<input type="hidden" name="category" value="Toys">/);
+  assert.doesNotMatch(toysForm, /name="q"/);
 });
 
 // ---------- AC8 Pages ----------
@@ -341,7 +351,7 @@ test('clicking a card opens the product page with stock, colours, quantity and A
   assert.match(page.html, /<input id="quantity-5"[^>]*name="quantity"/);
   assert.match(page.html, /aria-label="Add Cotton T-Shirt \(Blue, M\) to cart"/);
   // The product page belongs to Categories in the header.
-  assert.match(page.html, /<a class="nav-link active" href="\/products" aria-current="page">Categories<\/a>/);
+  assert.match(page.html, /<a class="nav-link active" href="\/products" aria-current="true">Categories<\/a>/);
   // Wishlist and reviews are Sprint 2.
   assert.doesNotMatch(page.html, /Add to Wishlist|Write a Review/);
 });
