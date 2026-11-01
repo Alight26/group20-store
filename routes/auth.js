@@ -4,6 +4,8 @@ const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { validateRegistration } = require('../lib/validate-registration');
 const { setAuthCookie, clearAuthCookie } = require('../lib/auth-token');
+const { mergeGuestCart } = require('../lib/cart');
+const { addFlash } = require('../lib/flash');
 
 const router = express.Router();
 
@@ -21,6 +23,11 @@ function renderAccountPage(res, status, data = {}) {
     register: { values: {}, errors: {}, ...data.register },
     login: { email: '', error: null, ...data.login },
   });
+}
+
+// Tells the customer when the guest-cart merge had to change something (stock limits).
+function addCartMergeMessages(req, messages) {
+  for (const message of messages) addFlash(req, message.type, message.text);
 }
 
 function findUserByEmail(email) {
@@ -62,8 +69,12 @@ router.post('/register', async (req, res, next) => {
       throw err;
     }
 
-    setAuthCookie(res, { id: Number(result.lastInsertRowid), role: 'customer' });
-    req.session.flash = `Account created - welcome, ${values.firstName}`;
+    const userId = Number(result.lastInsertRowid);
+    addFlash(req, 'success', `Account created - welcome, ${values.firstName}`);
+    // UI-1: what they put in the cart as a guest becomes their account cart.
+    addCartMergeMessages(req, mergeGuestCart(req, userId));
+
+    setAuthCookie(res, { id: userId, role: 'customer' });
     res.redirect('/');
   } catch (err) {
     next(err);
@@ -84,8 +95,9 @@ router.post('/login', async (req, res, next) => {
       return renderAccountPage(res, 401, { login: { email, error: LOGIN_FAILED } });
     }
 
-    // UI-1 (Shopping Cart): merge the guest cart from req.session into this user's cart HERE,
-    // before the cookie is set, so the first page after log-in already shows the merged cart.
+    // UI-1: add the guest cart to this user's saved cart before the cookie is set,
+    // so the first page after log-in already shows the merged cart.
+    addCartMergeMessages(req, mergeGuestCart(req, user.id));
 
     setAuthCookie(res, user);
     res.redirect('/');

@@ -1,5 +1,5 @@
 -- Group 20 Store database tables. Run every time the app starts; IF NOT EXISTS makes that safe.
--- carts and cart_items are added by UI-1 (Shopping Cart).
+-- New tables can be added at the end: existing databases get them the next time the app starts.
 
 CREATE TABLE IF NOT EXISTS users (
   id            INTEGER PRIMARY KEY,
@@ -23,4 +23,21 @@ CREATE TABLE IF NOT EXISTS products (
   colour      TEXT,
   size        TEXT,                                        -- empty for products without sizes
   stock       INTEGER NOT NULL CHECK (stock >= 0)
+);
+
+-- UI-1 Shopping Cart. Only logged-in customers have a cart here; a guest's cart is kept in the
+-- session until they log in or sign up, then it is merged into this one.
+CREATE TABLE IF NOT EXISTS carts (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,   -- one cart per user
+  created_at TEXT    DEFAULT CURRENT_TIMESTAMP
+);
+
+-- One row per product in a cart. No price is saved: the cart always shows the current price.
+CREATE TABLE IF NOT EXISTS cart_items (
+  id         INTEGER PRIMARY KEY,
+  cart_id    INTEGER NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  quantity   INTEGER NOT NULL CHECK (quantity > 0),
+  UNIQUE (cart_id, product_id)                     -- adding the same product again raises the quantity
 );
