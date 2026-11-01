@@ -28,6 +28,8 @@ function findUserByEmail(email) {
 }
 
 router.get('/account', (req, res) => {
+  // Already logged in: there is nothing to do here yet (My Account, S8, comes later).
+  if (req.user) return res.redirect('/');
   renderAccountPage(res, 200);
 });
 
@@ -70,8 +72,10 @@ router.post('/register', async (req, res, next) => {
 
 router.post('/login', async (req, res, next) => {
   try {
-    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    // req.body is undefined when the request had no form body.
+    const body = req.body || {};
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
 
     const user = email ? findUserByEmail(email) : undefined;
     const passwordMatches = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);

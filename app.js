@@ -59,10 +59,17 @@ app.use((req, res) => {
 });
 
 // Last stop for unexpected errors: log it on the server, show a plain message to the customer.
+// An error can happen before the middleware above has run (for example the body parser rejecting
+// a form that is too large), so give the header safe defaults here.
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).render('placeholder', {
+  res.locals.currentPath = req.path;
+  res.locals.user = res.locals.user || null;
+  res.locals.flash = res.locals.flash || null;
+  // Errors from Express's own helpers carry a status (413 too large, 415 bad charset); keep it.
+  const status = err.status >= 400 && err.status < 600 ? err.status : 500;
+  res.status(status).render('placeholder', {
     title: 'Something went wrong',
     message: 'Please try again in a moment.',
   });

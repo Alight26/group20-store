@@ -125,3 +125,10 @@ test('repeated fields (arrays) are treated as invalid, not crashed on', () => {
   const { errors } = validateRegistration(valid({ email: ['a@b.com', 'c@d.com'] }));
   assert.ok(errors.email);
 });
+
+test('a password over 72 bytes is rejected, because bcrypt only uses the first 72 (AC4)', () => {
+  const exactly72 = 'A'.repeat(70) + '1!';
+  assert.equal(validateRegistration(valid({ password: exactly72, confirmPassword: exactly72 })).errors.password, undefined);
+  const tooLong = 'A'.repeat(71) + '1!';
+  assert.match(validateRegistration(valid({ password: tooLong, confirmPassword: tooLong })).errors.password, /72 characters or fewer/);
+});

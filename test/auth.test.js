@@ -322,3 +322,37 @@ test('an unknown page returns a 404 inside the layout', async () => {
   assert.match(res.html, /Group 20 Store/);
   assert.match(res.html, /Page not found/);
 });
+
+test('an oversized form gets the "Something went wrong" page with its real status, not a crash', async () => {
+  const res = await createClient(server.base).request('/register', {
+    method: 'POST', form: validForm({ email: 'big@example.com', password: 'A'.repeat(200 * 1024) }),
+  });
+  assert.equal(res.status, 413);
+  assert.match(res.html, /Something went wrong/);
+  assert.match(res.html, /Group 20 Store/);
+  assert.doesNotMatch(res.html, /ReferenceError|node_modules|\n\s+at /);
+});
+
+test('POST /login with no form body gives the generic error, not a 500 (AC12)', async () => {
+  const res = await createClient(server.base).request('/login', { method: 'POST' });
+  assert.equal(res.status, 401);
+  assert.match(res.html, /Email or password is incorrect/);
+});
+
+test('a password longer than 72 bytes is rejected over HTTP, since bcrypt ignores the rest (AC4)', async () => {
+  const long = 'A'.repeat(72) + '1!';
+  const res = await createClient(server.base).request('/register', {
+    method: 'POST', form: validForm({ email: 'long@example.com', password: long, confirmPassword: long }),
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.html, /Password must be 72 characters or fewer\./);
+  assert.equal(findUser('long@example.com'), undefined);
+});
+
+test('GET /account sends a logged-in user to the home page', async () => {
+  const client = createClient(server.base);
+  await client.request('/register', { method: 'POST', form: validForm({ email: 'already@example.com' }) });
+  const res = await client.request('/account');
+  assert.equal(res.status, 302);
+  assert.equal(res.location, '/');
+});
