@@ -589,3 +589,25 @@ test('a message is not lost when a second form is sent before the next page load
   // Shown once, then gone.
   assert.doesNotMatch((await client.request('/cart')).html, /Added Quick/);
 });
+
+test('a merge that fails half-way saves nothing and keeps the guest cart (AC13)', () => {
+  // Called directly: through the app a broken guest item cannot happen, but a database error
+  // half-way must never leave half a merge behind (a retry would then add items twice).
+  const { mergeGuestCart } = require('../lib/cart');
+  const user = db
+    .prepare(`INSERT INTO users (first_name, last_name, email, password_hash) VALUES ('Tx', 'Test', ?, 'x')`)
+    .run(newEmail());
+  const userId = Number(user.lastInsertRowid);
+  const good = makeProduct({ stock: 10 });
+  const bad = makeProduct({ stock: 10 });
+  // quantity -5 breaks the cart_items CHECK (quantity > 0) on the second item
+  const guestCart = [{ productId: good, quantity: 2 }, { productId: bad, quantity: -5 }];
+  const req = { session: { cart: guestCart } };
+
+  assert.throws(() => mergeGuestCart(req, userId), /CHECK/);
+  const saved = db
+    .prepare('SELECT COUNT(*) AS n FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = ?')
+    .get(userId);
+  assert.equal(saved.n, 0, 'the first item must not stay saved on its own');
+  assert.deepEqual(req.session.cart, guestCart, 'the guest cart must be kept so nothing is lost');
+});
