@@ -1,0 +1,124 @@
+<%- include('partials/header') %>
+<%
+  // S7: Log In (left) and Create Account (right).
+  // register = { values, errors }  login = { email, error }
+  const errors = register.errors;
+  const values = register.values;
+  const hasRegisterErrors = Object.keys(errors).length > 0;
+
+  // Bootstrap classes and ARIA links for one Create Account field.
+  // describedBy lists the hint (if any) and the error (if any) so screen readers read them.
+  function fieldAttrs(name, hintId) {
+    const ids = [];
+    if (hintId) ids.push(hintId);
+    if (errors[name]) ids.push(`reg-${name}-error`);
+    return {
+      cls: errors[name] ? ' is-invalid' : '',
+      aria: (errors[name] ? ' aria-invalid="true"' : '') + (ids.length ? ` aria-describedby="${ids.join(' ')}"` : ''),
+    };
+  }
+%>
+<h1 class="visually-hidden">Log In or Create Account</h1>
+
+<div class="row justify-content-center g-4 account-panels">
+  <section class="col-md-6 col-lg-5" aria-labelledby="login-heading">
+    <div class="panel h-100">
+      <h2 id="login-heading" class="h3 text-center mb-4">Log In</h2>
+
+      <% if (login.error) { %>
+        <div id="login-error" class="alert alert-danger" role="alert"><%= login.error %></div>
+      <% } %>
+
+      <form action="/login" method="post" novalidate>
+        <div class="mb-3">
+          <label for="login-email" class="form-label">Email address</label>
+          <input id="login-email" name="email" type="email" class="form-control" autocomplete="email"
+                 value="<%= login.email %>"<% if (login.error) { %> aria-describedby="login-error"<% } %> required>
+        </div>
+        <div class="mb-3">
+          <label for="login-password" class="form-label">Password</label>
+          <input id="login-password" name="password" type="password" class="form-control"
+                 autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-dark w-100 py-2">Log In</button>
+      </form>
+
+      <div class="or-divider my-3"><span>or</span></div>
+      <a href="/" class="btn btn-outline-dark w-100 py-2">Continue as Guest</a>
+      <p class="small text-secondary text-center mt-4 mb-0">Managers log in here too.</p>
+    </div>
+  </section>
+
+  <section class="col-md-6 col-lg-5" aria-labelledby="register-heading">
+    <div class="panel h-100">
+      <h2 id="register-heading" class="h3 text-center mb-4">Create Account</h2>
+
+      <% if (hasRegisterErrors) { %>
+        <div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>
+      <% } %>
+
+      <form action="/register" method="post" novalidate>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <% let f = fieldAttrs('firstName'); %>
+            <label for="reg-firstName" class="form-label">First name</label>
+            <input id="reg-firstName" name="firstName" type="text" class="form-control<%= f.cls %>"
+                   autocomplete="given-name" maxlength="50" value="<%= values.firstName || '' %>"<%- f.aria %> required>
+            <% if (errors.firstName) { %><div id="reg-firstName-error" class="invalid-feedback"><%= errors.firstName %></div><% } %>
+          </div>
+          <div class="col-sm-6">
+            <% f = fieldAttrs('lastName'); %>
+            <label for="reg-lastName" class="form-label">Last name</label>
+            <input id="reg-lastName" name="lastName" type="text" class="form-control<%= f.cls %>"
+                   autocomplete="family-name" maxlength="50" value="<%= values.lastName || '' %>"<%- f.aria %> required>
+            <% if (errors.lastName) { %><div id="reg-lastName-error" class="invalid-feedback"><%= errors.lastName %></div><% } %>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <% f = fieldAttrs('email'); %>
+          <label for="reg-email" class="form-label">Email address</label>
+          <input id="reg-email" name="email" type="email" class="form-control<%= f.cls %>"
+                 autocomplete="email" maxlength="254" value="<%= values.email || '' %>"<%- f.aria %> required>
+          <% if (errors.email) { %><div id="reg-email-error" class="invalid-feedback"><%= errors.email %></div><% } %>
+        </div>
+
+        <div class="mb-3">
+          <% f = fieldAttrs('password', 'reg-password-hint'); %>
+          <label for="reg-password" class="form-label">Password</label>
+          <input id="reg-password" name="password" type="password" class="form-control<%= f.cls %>"
+                 autocomplete="new-password"<%- f.aria %> required>
+          <div id="reg-password-hint" class="form-text">Min. 8 characters, 1 number, 1 symbol</div>
+          <% if (errors.password) { %><div id="reg-password-error" class="invalid-feedback d-block"><%= errors.password %></div><% } %>
+        </div>
+
+        <div class="mb-3">
+          <% f = fieldAttrs('confirmPassword'); %>
+          <label for="reg-confirmPassword" class="form-label">Confirm password</label>
+          <input id="reg-confirmPassword" name="confirmPassword" type="password" class="form-control<%= f.cls %>"
+                 autocomplete="new-password"<%- f.aria %> required>
+          <% if (errors.confirmPassword) { %><div id="reg-confirmPassword-error" class="invalid-feedback"><%= errors.confirmPassword %></div><% } %>
+        </div>
+
+        <div class="form-check mb-2">
+          <% f = fieldAttrs('terms'); %>
+          <input id="reg-terms" name="terms" type="checkbox" class="form-check-input<%= f.cls %>"<%- f.aria %> required>
+          <label for="reg-terms" class="form-check-label">
+            I agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>
+          </label>
+          <% if (errors.terms) { %><div id="reg-terms-error" class="invalid-feedback"><%= errors.terms %></div><% } %>
+        </div>
+
+        <div class="form-check mb-4">
+          <input id="reg-deals" name="deals" type="checkbox" class="form-check-input"<% if (values.wantsDeals) { %> checked<% } %>>
+          <label for="reg-deals" class="form-check-label">Email me about deals (optional)</label>
+        </div>
+
+        <button type="submit" class="btn btn-dark w-100 py-2">Create Account</button>
+      </form>
+
+      <p class="small text-secondary text-center mt-4 mb-0">Passwords are hashed; sessions use short-lived JWT tokens.</p>
+    </div>
+  </section>
+</div>
+<%- include('partials/footer') %>

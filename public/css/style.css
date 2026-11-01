@@ -1,0 +1,58 @@
+/* Small additions on top of Bootstrap so the pages look like the wireframes. */
+
+.site-header { background: #f7f7f7; }
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid #444;
+  background: #e6e6e6;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.brand-name { font-size: 1.5rem; font-weight: 700; }
+
+.search-form { max-width: 34rem; min-width: 14rem; }
+
+.site-header .nav-link,
+.category-bar .nav-link { color: #222; }
+.site-header .nav-link.active {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.4rem;
+}
+.site-header .nav-link:hover,
+.category-bar .nav-link:hover { color: #000; text-decoration: underline; }
+
+.category-bar ul { margin-bottom: 0; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.category-bar .nav-link { white-space: nowrap; }
+
+/* Keyboard users always see where they are. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #0d6efd;
+  outline-offset: 2px;
+}
+.skip-link { position: absolute; left: 1rem; top: 0.5rem; z-index: 10; background: #fff; padding: 0.5rem 1rem; }
+
+.hero { background: #f2f2f2; border: 2px solid #444; }
+
+.panel { border: 2px solid #444; padding: 2rem; background: #fff; }
+
+.or-divider { position: relative; text-align: center; color: #6c757d; }
+.or-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid #ccc;
+}
+.or-divider span { position: relative; background: #fff; padding: 0 0.75rem; }
+
+.site-footer { background: #f0f0f0; }
+.site-footer a { color: #222; }
