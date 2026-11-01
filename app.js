@@ -6,6 +6,9 @@ const session = require('express-session');
 const { loadCurrentUser } = require('./middleware/auth');
 const authRoutes = require('./routes/auth');
 const pageRoutes = require('./routes/pages');
+const cartRoutes = require('./routes/cart');
+const { countLines } = require('./lib/cart');
+const { formatPrice } = require('./lib/money');
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 if (IS_PRODUCTION && !process.env.SESSION_SECRET) {
@@ -16,12 +19,14 @@ const app = express();
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+// formatPrice(7999) -> "$79.99", usable in every view.
+app.locals.formatPrice = formatPrice;
 
 // Static files (CSS) are served before the session so they never touch it.
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: false }));
 
-// The session (memory store) holds one-time flash messages now and the guest cart in UI-1.
+// The session (memory store) holds one-time flash messages and the guest cart.
 // Log-in itself is the JWT cookie, not the session.
 app.use(
   session({
@@ -32,14 +37,20 @@ app.use(
   }),
 );
 
-// A flash message is shown on the next page only, then removed.
+// Flash messages (lib/flash.js) are shown on the next page only, then removed.
 app.use((req, res, next) => {
-  res.locals.flash = req.session.flash || null;
+  res.locals.flash = req.session.flash || [];
   delete req.session.flash;
   next();
 });
 
 app.use(loadCurrentUser);
+
+// The header's "Cart (N)": the number of lines in this shopper's cart (guest or logged in).
+app.use((req, res, next) => {
+  res.locals.cartCount = countLines(req);
+  next();
+});
 
 // Lets the header underline the current nav link.
 app.use((req, res, next) => {
@@ -49,7 +60,8 @@ app.use((req, res, next) => {
 
 app.use(pageRoutes);
 app.use(authRoutes);
-// Lexi: app.use(require('./routes/products'));   UI-1: app.use(require('./routes/cart'));
+app.use(cartRoutes);
+// Lexi: app.use(require('./routes/products'));
 
 app.use((req, res) => {
   res.status(404).render('placeholder', {
@@ -74,7 +86,8 @@ app.use((err, req, res, next) => {
 
   res.locals.currentPath = req.path;
   res.locals.user = res.locals.user || null;
-  res.locals.flash = res.locals.flash || null;
+  res.locals.flash = res.locals.flash || [];
+  res.locals.cartCount = res.locals.cartCount || 0;
   res.status(status).render('placeholder', {
     title: 'Something went wrong',
     // Trying again will not fix a form the server refused, so ask the customer to check it instead.

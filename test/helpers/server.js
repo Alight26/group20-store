@@ -23,8 +23,8 @@ async function startServer() {
 function createClient(base) {
   const cookies = {};
 
-  async function request(path, { method = 'GET', form } = {}) {
-    const headers = {};
+  async function request(path, { method = 'GET', form, headers: extraHeaders = {} } = {}) {
+    const headers = { ...extraHeaders };
     const cookieHeader = Object.entries(cookies)
       .map(([name, value]) => `${name}=${value}`)
       .join('; ');

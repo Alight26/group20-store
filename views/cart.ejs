@@ -1,0 +1,87 @@
+<%- include('partials/header') %>
+<%
+  // S4 Shopping Cart. lines = [{ productId, name, colour, size, priceCents, stock, quantity,
+  // lineSubtotalCents, outOfStock }], subtotalCents leaves out the out-of-stock lines.
+  // Shipping, tax, promo code, Total, Proceed to Checkout and Move to wishlist come in Sprint 2.
+  const itemWord = lines.length === 1 ? 'item' : 'items';
+%>
+<% if (lines.length === 0) { %>
+  <h1 class="h3 mb-3">Your Cart</h1>
+  <div class="panel text-center">
+    <p class="h5 mb-3">Your cart is empty.</p>
+    <a href="/" class="btn btn-dark">&larr; Continue shopping</a>
+  </div>
+<% } else { %>
+  <h1 class="h3 mb-4">Your Cart (<%= lines.length %> <%= itemWord %>)</h1>
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-8">
+      <div class="table-responsive cart-table-wrap">
+        <table class="table cart-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Price</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const line of lines) { %>
+              <tr class="cart-line<%= line.outOfStock ? ' out-of-stock' : '' %>" data-product-id="<%= line.productId %>">
+                <td>
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="img-placeholder img-placeholder-sm" aria-hidden="true">img</div>
+                    <div>
+                      <div class="fw-bold"><%= line.name %></div>
+                      <% if (line.colour || line.size) { %>
+                        <div class="small text-secondary">
+                          <%= [line.colour && `Colour: ${line.colour}`, line.size && `Size: ${line.size}`].filter(Boolean).join(', ') %>
+                        </div>
+                      <% } %>
+                      <% if (line.outOfStock) { %>
+                        <span class="badge text-bg-danger">Out of stock</span>
+                      <% } %>
+                      <form action="/cart/remove" method="post" class="mt-1">
+                        <input type="hidden" name="productId" value="<%= line.productId %>">
+                        <button type="submit" class="btn btn-link btn-sm p-0 link-dark" aria-label="Remove <%= line.name %> from cart">Remove</button>
+                      </form>
+                    </div>
+                  </div>
+                </td>
+                <td><%= formatPrice(line.priceCents) %></td>
+                <td>
+                  <form action="/cart/update" method="post" class="stepper">
+                    <input type="hidden" name="productId" value="<%= line.productId %>">
+                    <button type="submit" name="action" value="minus" class="btn btn-sm" aria-label="Decrease quantity of <%= line.name %>"<%= line.quantity <= 1 || line.outOfStock ? ' disabled' : '' %>>&minus;</button>
+                    <span class="visually-hidden">Quantity:</span><span class="cart-quantity"><%= line.quantity %></span>
+                    <button type="submit" name="action" value="plus" class="btn btn-sm" aria-label="Increase quantity of <%= line.name %>"<%= line.quantity >= line.stock ? ' disabled' : '' %>>+</button>
+                  </form>
+                </td>
+                <% if (line.outOfStock) { %>
+                  <td class="line-subtotal small text-secondary">Not included</td>
+                <% } else { %>
+                  <td class="line-subtotal fw-bold"><%= formatPrice(line.lineSubtotalCents) %></td>
+                <% } %>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+      <a href="/" class="d-inline-block mt-3 link-dark">&larr; Continue shopping</a>
+    </div>
+
+    <aside class="col-lg-4" aria-labelledby="summary-heading">
+      <div class="panel order-summary">
+        <h2 id="summary-heading" class="h4 pb-2 mb-3 border-bottom">Order Summary</h2>
+        <dl class="d-flex justify-content-between mb-0">
+          <dt class="fw-normal">Subtotal</dt>
+          <dd class="cart-subtotal mb-0 fw-bold"><%= formatPrice(subtotalCents) %></dd>
+        </dl>
+        <% if (lines.some((line) => line.outOfStock)) { %>
+          <p class="small text-secondary mt-2 mb-0">Out-of-stock items are not included.</p>
+        <% } %>
+      </div>
+    </aside>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

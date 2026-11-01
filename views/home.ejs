@@ -5,4 +5,30 @@
   <p class="text-secondary">Electronics, clothing, home &amp; kitchen and more.</p>
   <a class="btn btn-dark px-4" href="/products">Shop Now</a>
 </section>
+
+<%#
+  TEMPORARY (UI-1): every product with an Add to cart button, so the cart can be used before the
+  real pages exist. Lexi's S1 Featured Products and S2 listing replace this whole section.
+%>
+<section aria-labelledby="all-products-heading">
+  <h2 id="all-products-heading" class="h4 mb-3">All Products</h2>
+  <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 list-unstyled">
+    <% for (const product of products) { %>
+      <li class="col">
+        <div class="product-card h-100 d-flex flex-column gap-2 p-3">
+          <div class="img-placeholder" aria-hidden="true">img</div>
+          <h3 class="h6 mb-0"><%= product.name %></h3>
+          <p class="small text-secondary mb-0">
+            <%= [product.colour, product.size && `Size ${product.size}`].filter(Boolean).join(', ') || product.category %>
+          </p>
+          <p class="fw-bold mb-0"><%= formatPrice(product.price_cents) %></p>
+          <p class="small mb-0 <%= product.stock > 0 ? 'text-secondary' : 'text-danger' %>">
+            <%= product.stock > 0 ? `In stock (${product.stock} left)` : 'Out of stock' %>
+          </p>
+          <div class="mt-auto"><%- include('partials/add-to-cart', { product }) %></div>
+        </div>
+      </li>
+    <% } %>
+  </ul>
+</section>
 <%- include('partials/footer') %>
