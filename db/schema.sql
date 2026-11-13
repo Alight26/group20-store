@@ -97,3 +97,14 @@ CREATE TABLE IF NOT EXISTS wishlist_items (
   added_at   TEXT    DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, product_id)                     -- saving the same product twice keeps one row
 );
+
+-- REP-3 Product Reviews. A review belongs to one product row, but the product page shows the
+-- reviews of every colour/size of that product (same name), so a customer writes one per product name.
+CREATE TABLE IF NOT EXISTS reviews (
+  id         INTEGER PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body       TEXT    NOT NULL,
+  created_at TEXT    DEFAULT CURRENT_TIMESTAMP
+);

@@ -352,9 +352,9 @@ test('clicking a card opens the product page with stock, colours, quantity and A
   assert.match(page.html, /aria-label="Add Cotton T-Shirt \(Blue, M\) to cart"/);
   // The product page belongs to Categories in the header.
   assert.match(page.html, /<a class="nav-link active" href="\/products" aria-current="true">Categories<\/a>/);
-  // UI-5: a guest sees Add to Wishlist (it asks them to log in). Reviews come with REP-3.
+  // UI-5 and REP-3: a guest sees Add to Wishlist (it asks them to log in) and the reviews section.
   assert.match(page.html, /Add to Wishlist/);
-  assert.doesNotMatch(page.html, /Write a Review/);
+  assert.match(page.html, /Customer Reviews/);
 });
 
 test('a sold-out product page says Out of stock with no quantity box (AC9)', async () => {

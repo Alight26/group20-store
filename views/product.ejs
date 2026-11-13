@@ -2,7 +2,10 @@
 <%
   // UI-3: S3 Product Detail. From routes/products.js: product, and variants = every row with the
   // same name (this one included), shown as the Colour buttons.
-  // Star ratings, thumbnails and the Reviews tab come later. inWishlist (UI-5) = already saved.
+  // REP-3: reviews (newest first), rating = { average, count }, alreadyReviewed, and review =
+  // { values, errors } after a failed submit. UI-5: inWishlist = already saved. Thumbnails come later.
+  const reviewDate = (text) =>
+    new Date(text.replace(' ', 'T') + 'Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
   const variantText = (row) => [row.colour, row.size].filter(Boolean).join(', ');
 %>
 <nav aria-label="Breadcrumb">
@@ -20,6 +23,10 @@
 
   <div class="col-md-7">
     <h1 class="h2 mb-2"><%= product.name %></h1>
+    <% if (rating.count > 0) { %>
+      <p class="mb-2"><%- include('partials/stars', { rating: rating.average }) %>
+        <a class="link-secondary ms-1" href="#reviews"><%= rating.average %> (<%= rating.count %> <%= rating.count === 1 ? 'review' : 'reviews' %>)</a></p>
+    <% } %>
     <p class="d-flex align-items-baseline gap-3 mb-3">
       <span class="h3 fw-bold mb-0"><%= formatPrice(product.price_cents) %></span>
       <% if (product.stock > 0) { %>
@@ -68,4 +75,61 @@
     <% } %>
   </div>
 </div>
+
+<section id="reviews" class="mt-5" aria-labelledby="reviews-heading">
+  <h2 id="reviews-heading" class="h4 mb-3">Customer Reviews</h2>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <% if (reviews.length === 0) { %>
+        <p class="text-secondary">No reviews yet. Be the first to review this product.</p>
+      <% } else { %>
+        <p class="mb-3"><%- include('partials/stars', { rating: rating.average }) %>
+          <strong class="ms-1"><%= rating.average %> out of 5</strong>
+          <span class="text-secondary">- <%= rating.count %> <%= rating.count === 1 ? 'review' : 'reviews' %></span></p>
+        <ul class="list-unstyled d-grid gap-3 mb-0">
+          <% for (const r of reviews) { %>
+            <li class="panel review">
+              <p class="mb-1"><%- include('partials/stars', { rating: r.rating }) %>
+                <strong class="ms-1"><%= r.reviewer %></strong>
+                <span class="small text-secondary ms-1"><%= reviewDate(r.createdAt) %></span></p>
+              <p class="mb-0 review-body"><%= r.body %></p>
+            </li>
+          <% } %>
+        </ul>
+      <% } %>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="panel">
+        <h3 class="h5">Write a Review</h3>
+        <% if (!user) { %>
+          <p class="mb-0"><a href="/account">Log in</a> to write a review.</p>
+        <% } else if (alreadyReviewed) { %>
+          <p class="mb-0 text-secondary">You have reviewed this product. Thank you!</p>
+        <% } else { %>
+          <form action="/products/<%= product.id %>/reviews#reviews" method="post" novalidate>
+            <fieldset class="mb-3"<% if (review.errors.rating) { %> aria-describedby="review-rating-error"<% } %>>
+              <legend class="form-label fw-semibold fs-6 mb-1">Your rating</legend>
+              <div class="d-flex flex-wrap gap-3">
+                <% for (let n = 5; n >= 1; n -= 1) { %>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="rating" id="rating-<%= n %>" value="<%= n %>"<%= Number(review.values.rating) === n ? ' checked' : '' %>>
+                    <label class="form-check-label" for="rating-<%= n %>"><%= n %> <%= n === 1 ? 'star' : 'stars' %></label>
+                  </div>
+                <% } %>
+              </div>
+              <% if (review.errors.rating) { %><div id="review-rating-error" class="invalid-feedback d-block"><%= review.errors.rating %></div><% } %>
+            </fieldset>
+            <div class="mb-3">
+              <label for="review-body" class="form-label fw-semibold">Your review</label>
+              <textarea id="review-body" name="body" rows="4" maxlength="1000" class="form-control<%= review.errors.body ? ' is-invalid' : '' %>"<% if (review.errors.body) { %> aria-describedby="review-body-error"<% } %>><%= review.values.body || '' %></textarea>
+              <% if (review.errors.body) { %><div id="review-body-error" class="invalid-feedback"><%= review.errors.body %></div><% } %>
+            </div>
+            <button type="submit" class="btn btn-dark">Submit review</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
 <%- include('partials/footer') %>

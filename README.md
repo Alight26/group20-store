@@ -195,7 +195,7 @@ The query is built in `lib/catalog.js` (`buildProductQuery`, `findFilterOptions`
 Email verification, "Remember me", "Forgot password", the show-password button, redirecting managers
 to the dashboard, returning to the previous page after log-in, the My Account page, and real Terms /
 Privacy Policy pages. In the cart: promo codes, Move to wishlist, real product images, and keeping the price from when an item was added (the cart always
-shows the current price). In browsing: brand and rating filters, a price slider, star ratings and reviews, the wishlist heart,
+shows the current price). In browsing: brand and rating filters, a price slider, review moderation and verified-purchase badges,
 image thumbnails and sub-categories.
 At checkout: PayPal, a real payment provider, a separate billing address, saved addresses, confirmation
 emails, and order tracking (status timeline, carrier, My orders - REP-1).

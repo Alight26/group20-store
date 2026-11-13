@@ -216,3 +216,10 @@ select:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
 
 /* UI-5 Wishlist (S9): a small square thumbnail on each saved product. */
 .wishlist-thumb { width: 96px; flex: 0 0 96px; }
+
+/* REP-3 Product Reviews: star ratings and review text. */
+.stars { color: #b8860b; letter-spacing: 0.05em; }
+.stars-empty { color: #767676; }
+.review-body { white-space: pre-line; }
+/* Bootstrap's light-grey radio border is hard to see; a darker one meets contrast (as on checkout). */
+#reviews .form-check-input { border-color: #666; }
