@@ -160,5 +160,5 @@ Email verification, "Remember me", "Forgot password", the show-password button, 
 to the dashboard, returning to the previous page after log-in, the My Account page, and real Terms /
 Privacy Policy pages. In the cart: shipping, tax, promo codes, the total, Proceed to Checkout, Move to
 wishlist, real product images, and keeping the price from when an item was added (the cart always
-shows the current price). In browsing: brand and rating filters, a price slider, star ratings and reviews, the wishlist heart,
+shows the current price). In browsing: brand and rating filters, a price slider, the wishlist heart, review moderation and verified-purchase badges,
 image thumbnails and sub-categories.

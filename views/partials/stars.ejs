@@ -1,0 +1,7 @@
+<%#
+  REP-3: a star rating, e.g. 4.5 -> four full stars and one empty, read out as "4.5 out of 5 stars".
+    include('partials/stars', { rating: 4.5 })
+  (wrapped in an EJS output tag, like the other partials)
+%>
+<% const full = Math.round(rating); %>
+<span class="stars" role="img" aria-label="<%= rating %> out of 5 stars"><%= '★'.repeat(full) %><span class="stars-empty"><%= '☆'.repeat(5 - full) %></span></span>

@@ -152,3 +152,8 @@ input:focus-visible {
   .listing-filters { grid-area: filters; }
   .listing-results { grid-area: results; }
 }
+
+/* REP-3 Product Reviews: star ratings and review text. */
+.stars { color: #b8860b; letter-spacing: 0.05em; }
+.stars-empty { color: #767676; }
+.review-body { white-space: pre-line; }

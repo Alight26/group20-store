@@ -2,6 +2,8 @@
 // UI-4 Filters: the Filters sidebar, chips and Clear all on the same listing.
 // The query building lives in lib/catalog.js; these routes only pick what the page shows.
 const express = require('express');
+const reviews = require('../lib/reviews');
+const { addFlash } = require('../lib/flash');
 const catalog = require('../lib/catalog');
 
 const router = express.Router();
@@ -48,17 +50,53 @@ router.get('/products', (req, res) => {
   });
 });
 
-// GET /products/5 - only whole numbers; anything else falls through to the 404 page.
-router.get('/products/:id', (req, res, next) => {
-  if (!/^\d+$/.test(req.params.id)) return next();
-  const product = catalog.findProductById(Number(req.params.id));
-  if (!product) return next();
-
-  res.render('product', {
+// S3 Product Detail. REP-3 adds the reviews: the list, the average, and the "Write a review" form
+// (review = the values and errors after a failed submit, so the form can show them).
+function renderProductPage(req, res, product, status = 200, review = { values: {}, errors: {} }) {
+  res.status(status).render('product', {
     title: product.name,
     product,
     variants: catalog.variantsOf(product),
+    reviews: reviews.listReviews(product.name),
+    rating: reviews.ratingSummary(product.name),
+    alreadyReviewed: req.user ? reviews.hasReviewed(req.user.id, product.name) : false,
+    review,
   });
+}
+
+// The product for /products/:id, or undefined (only whole numbers are product ids).
+function productFromUrl(req) {
+  if (!/^\d+$/.test(req.params.id)) return undefined;
+  return catalog.findProductById(Number(req.params.id));
+}
+
+// GET /products/5 - anything that is not a real product falls through to the 404 page.
+router.get('/products/:id', (req, res, next) => {
+  const product = productFromUrl(req);
+  if (!product) return next();
+  renderProductPage(req, res, product);
+});
+
+// REP-3: "Submit review". Only logged-in customers, one review per product.
+router.post('/products/:id/reviews', (req, res, next) => {
+  const product = productFromUrl(req);
+  if (!product) return next();
+  if (!req.user) {
+    addFlash(req, 'warning', 'Please log in to write a review.');
+    return res.redirect('/account');
+  }
+  if (reviews.hasReviewed(req.user.id, product.name)) {
+    addFlash(req, 'warning', 'You have already reviewed this product.');
+    return res.redirect(`/products/${product.id}#reviews`);
+  }
+
+  const { values, errors } = reviews.validateReview(req.body || {});
+  if (Object.keys(errors).length > 0) {
+    return renderProductPage(req, res, product, 400, { values, errors });
+  }
+  reviews.addReview(req.user.id, product.id, values);
+  addFlash(req, 'success', 'Thanks! Your review has been published.');
+  res.redirect(`/products/${product.id}#reviews`);
 });
 
 module.exports = router;

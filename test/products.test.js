@@ -352,8 +352,9 @@ test('clicking a card opens the product page with stock, colours, quantity and A
   assert.match(page.html, /aria-label="Add Cotton T-Shirt \(Blue, M\) to cart"/);
   // The product page belongs to Categories in the header.
   assert.match(page.html, /<a class="nav-link active" href="\/products" aria-current="true">Categories<\/a>/);
-  // Wishlist and reviews are Sprint 2.
-  assert.doesNotMatch(page.html, /Add to Wishlist|Write a Review/);
+  // REP-3: the reviews section is there; the wishlist button comes with UI-5.
+  assert.match(page.html, /Customer Reviews/);
+  assert.doesNotMatch(page.html, /Add to Wishlist/);
 });
 
 test('a sold-out product page says Out of stock with no quantity box (AC9)', async () => {

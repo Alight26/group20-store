@@ -41,3 +41,14 @@ CREATE TABLE IF NOT EXISTS cart_items (
   quantity   INTEGER NOT NULL CHECK (quantity > 0),
   UNIQUE (cart_id, product_id)                     -- adding the same product again raises the quantity
 );
+
+-- REP-3 Product Reviews. A review belongs to one product row, but the product page shows the
+-- reviews of every colour/size of that product (same name), so a customer writes one per product name.
+CREATE TABLE IF NOT EXISTS reviews (
+  id         INTEGER PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body       TEXT    NOT NULL,
+  created_at TEXT    DEFAULT CURRENT_TIMESTAMP
+);

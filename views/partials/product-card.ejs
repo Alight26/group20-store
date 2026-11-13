@@ -16,6 +16,10 @@
   <<%= tag %> class="h6 mb-0"><a class="stretched-link product-link" href="/products/<%= product.id %>" aria-label="<%= productLabel(product) %>"><%= product.name %></a></<%= tag %>>
   <p class="small text-secondary mb-0"><%= details || product.category %></p>
   <p class="fw-bold mb-0"><%= formatPrice(product.price_cents) %></p>
+  <%# REP-3: the average rating of this product (all colours/sizes), when it has reviews. %>
+  <% if (product.review_count > 0) { %>
+    <p class="small mb-0"><%- include('stars', { rating: product.avg_rating }) %> <span class="text-secondary">(<%= product.review_count %>)</span></p>
+  <% } %>
   <p class="small mb-0 <%= product.stock > 0 ? 'text-secondary' : 'text-danger' %>">
     <%= product.stock > 0 ? `In stock (${product.stock} left)` : 'Out of stock' %>
   </p>
