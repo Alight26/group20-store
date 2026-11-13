@@ -2,8 +2,12 @@
 <%
   // S6 Order Confirmation. order = the orders row plus items [{ product_label, price_cents, quantity }].
   // justPlaced = show the thank-you banner (only right after Place Order).
-  // Deferred to Order Tracking (REP-1): the status timeline, estimated delivery, carrier and
-  // tracking number, View all orders. No email is sent, so the page does not say one was.
+  // REP-1: steps = the status timeline [{ status, done, current, at }], delivery = { delivered, date }.
+  // Still deferred: carrier and tracking number (no carrier integration). No email is sent,
+  // so the page does not say one was.
+  const when = (text) => new Date(text.replace(' ', 'T') + 'Z')
+    .toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const deliveryText = delivery.date.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const shippingText = order.shipping_cents === 0 ? 'FREE' : formatPrice(order.shipping_cents);
   const phone = order.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
 %>
@@ -23,7 +27,22 @@
 <% } else { %>
   <h1 class="h3 mb-1">Order #<%= orderNumber %></h1>
 <% } %>
-<p class="text-secondary mb-4">Status: <strong class="text-dark"><%= order.status %></strong></p>
+<p class="text-secondary mb-3">
+  <% if (delivery.delivered) { %>Delivered on <%= deliveryText %><% } else { %>Estimated delivery: <%= deliveryText %><% } %>
+</p>
+
+<section class="mb-5" aria-labelledby="status-heading">
+  <h2 id="status-heading" class="visually-hidden">Order Status: <%= order.status %></h2>
+  <ol class="status-track list-unstyled">
+    <% for (const step of steps) { %>
+      <li class="status-step<%= step.done ? ' done' : '' %>"<% if (step.current) { %> aria-current="step"<% } %>>
+        <span class="status-dot" aria-hidden="true"><%= step.done ? '\u2713' : '' %></span>
+        <span class="fw-semibold"><%= step.status %></span>
+        <span class="small text-secondary"><%= step.at ? when(step.at) : (step.done ? '' : 'Not yet') %></span>
+      </li>
+    <% } %>
+  </ol>
+</section>
 
 <div class="row g-4 align-items-start">
   <section class="col-lg-6" aria-labelledby="items-heading">
@@ -37,7 +56,10 @@
         </li>
       <% } %>
     </ul>
-    <a href="/contact" class="btn btn-outline-dark">Need help?</a>
+    <div class="d-flex flex-wrap gap-2">
+      <% if (user && order.user_id === user.id) { %><a href="/orders" class="btn btn-outline-dark">View all orders</a><% } %>
+      <a href="/contact" class="btn btn-outline-dark">Need help?</a>
+    </div>
   </section>
 
   <section class="col-md-6 col-lg-3" aria-labelledby="address-heading">

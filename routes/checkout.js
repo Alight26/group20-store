@@ -3,6 +3,7 @@
 const express = require('express');
 const { getCartView, countLines, toPositiveInteger } = require('../lib/cart');
 const checkout = require('../lib/checkout');
+const orders = require('../lib/orders');
 const { addFlash } = require('../lib/flash');
 
 const router = express.Router();
@@ -103,6 +104,21 @@ function canView(req, order) {
   return (req.session.orderIds || []).includes(order.id);
 }
 
+// REP-1: "My Orders" - every order of the logged-in customer. Guests have no order list
+// (tracking is for accounts); they keep their confirmation page for this visit.
+router.get('/orders', (req, res) => {
+  if (!req.user) {
+    addFlash(req, 'warning', 'Please log in to see your orders.');
+    return res.redirect('/account?next=/orders');
+  }
+  res.render('orders', {
+    title: 'My Orders',
+    orders: orders.listOrdersForUser(req.user.id),
+    formatOrderNumber: checkout.formatOrderNumber,
+    toDate: orders.toDate,
+  });
+});
+
 router.get('/orders/:id', (req, res, next) => {
   const orderId = toPositiveInteger(req.params.id);
   const order = orderId ? checkout.findOrder(orderId) : undefined;
@@ -115,6 +131,9 @@ router.get('/orders/:id', (req, res, next) => {
     order,
     orderNumber: checkout.formatOrderNumber(order.id),
     justPlaced,
+    // REP-1: the status timeline and the (estimated) delivery date.
+    steps: orders.timeline(order),
+    delivery: orders.deliveryDate(order),
   });
 });
 
