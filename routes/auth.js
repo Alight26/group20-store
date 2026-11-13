@@ -30,6 +30,24 @@ function addCartMergeMessages(req, messages) {
   for (const message of messages) addFlash(req, message.type, message.text);
 }
 
+// UI-2: log-in and sign-up give the browser a new session id. Without this, someone who got a
+// browser to use a session id they know (before log-in) would share that session afterwards
+// ("session fixation"). The old session is deleted; what the next pages still need is carried over:
+// the flash messages, and the guest orders this browser may still look at (UI-2).
+// The guest cart is not carried over: mergeGuestCart has already moved it into the account.
+function startNewSession(req) {
+  const keep = { flash: req.session.flash, orderIds: req.session.orderIds };
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
+      for (const [key, value] of Object.entries(keep)) {
+        if (value !== undefined) req.session[key] = value;
+      }
+      resolve();
+    });
+  });
+}
+
 function findUserByEmail(email) {
   return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 }
@@ -38,6 +56,11 @@ router.get('/account', (req, res) => {
   // Already logged in: there is nothing to do here yet (My Account, S8, comes later).
   if (req.user) return res.redirect('/');
   renderAccountPage(res, 200);
+});
+
+// The S7 forms post to /login; someone who opens or bookmarks that address gets the page itself.
+router.get('/login', (req, res) => {
+  res.redirect('/account');
 });
 
 router.post('/register', async (req, res, next) => {
@@ -73,6 +96,7 @@ router.post('/register', async (req, res, next) => {
     addFlash(req, 'success', `Account created - welcome, ${values.firstName}`);
     // UI-1: what they put in the cart as a guest becomes their account cart.
     addCartMergeMessages(req, mergeGuestCart(req, userId));
+    await startNewSession(req);
 
     setAuthCookie(res, { id: userId, role: 'customer' });
     res.redirect('/');
@@ -98,6 +122,7 @@ router.post('/login', async (req, res, next) => {
     // UI-1: add the guest cart to this user's saved cart before the cookie is set,
     // so the first page after log-in already shows the merged cart.
     addCartMergeMessages(req, mergeGuestCart(req, user.id));
+    await startNewSession(req);
 
     setAuthCookie(res, user);
     res.redirect('/');

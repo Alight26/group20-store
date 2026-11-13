@@ -1,0 +1,169 @@
+<%- include('partials/header') %>
+<%
+  // S5 Checkout (single page, guest option).
+  // lines = the cart lines (getCartView), values = what the form shows (never the card number or CVV),
+  // errors = { field: message }, declined = the mock payment said no,
+  // totalsByMethod = { standard, express } -> { subtotalCents, shippingCents, taxCents, totalCents }.
+  // Deferred: PayPal, a separate billing address, saved addresses (see the UI-2 story card).
+  const hasErrors = Object.keys(errors).length > 0;
+  const method = values.shippingMethod === 'express' ? 'express' : 'standard';
+  const totals = totalsByMethod[method];
+  const shippingText = (cents) => (cents === 0 ? 'FREE' : formatPrice(cents));
+  // The shipping method radios read the same totals, so the page script can update the summary.
+  const methods = [
+    { value: 'standard', label: 'Standard (3-5 days)' },
+    { value: 'express', label: 'Express (1-2 days)' },
+  ];
+%>
+<div class="d-flex flex-wrap align-items-center gap-4 mb-4">
+  <h1 class="h2 mb-0 me-lg-5">Checkout</h1>
+  <nav aria-label="Checkout steps">
+    <ol class="checkout-steps">
+      <li class="done"><span class="step-number" aria-hidden="true">1</span> <a href="/cart">Cart</a></li>
+      <li class="current" aria-current="step"><span class="step-number" aria-hidden="true">2</span> <strong>Checkout</strong></li>
+      <li><span class="step-number" aria-hidden="true">3</span> Confirmation</li>
+    </ol>
+  </nav>
+</div>
+
+<form action="/checkout" method="post" novalidate>
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-8">
+      <% if (!user) { %>
+        <div class="guest-banner mb-4">
+          <strong class="me-3">Checking out as guest.</strong>
+          <span class="text-secondary">Have an account? <a href="/account" class="link-dark">Log in</a> to use your saved details.</span>
+        </div>
+      <% } %>
+
+      <% if (hasErrors) { %>
+        <div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>
+      <% } %>
+      <% if (declined) { %>
+        <div id="payment-declined" class="alert alert-danger" role="alert">Your card was declined. No order was placed.</div>
+      <% } %>
+
+      <section aria-labelledby="shipping-heading" class="mb-4">
+        <h2 id="shipping-heading" class="h4 mb-3">1. Shipping Information</h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <%- include('partials/checkout-field', { name: 'fullName', label: 'Full name', autocomplete: 'name', maxlength: 100, value: values.fullName || '', error: errors.fullName }) %>
+          </div>
+          <div class="col-md-6">
+            <%- include('partials/checkout-field', { name: 'email', label: 'Email address', type: 'email', autocomplete: 'email', maxlength: 254, value: values.email || '', error: errors.email }) %>
+          </div>
+          <div class="col-12">
+            <%- include('partials/checkout-field', { name: 'street', label: 'Street address', autocomplete: 'street-address', maxlength: 200, value: values.street || '', error: errors.street }) %>
+          </div>
+          <div class="col-md-4">
+            <%- include('partials/checkout-field', { name: 'city', label: 'City', autocomplete: 'address-level2', maxlength: 100, value: values.city || '', error: errors.city }) %>
+          </div>
+          <div class="col-md-4">
+            <label for="co-province" class="form-label">Province</label>
+            <select id="co-province" name="province" class="form-select<%= errors.province ? ' is-invalid' : '' %>"
+                    autocomplete="address-level1"<% if (errors.province) { %> aria-invalid="true" aria-describedby="co-province-error"<% } %> required>
+              <option value="">Choose...</option>
+              <% for (const province of provinces) { %>
+                <option value="<%= province.code %>"<%= values.province === province.code ? ' selected' : '' %>><%= province.name %></option>
+              <% } %>
+            </select>
+            <% if (errors.province) { %><div id="co-province-error" class="invalid-feedback"><%= errors.province %></div><% } %>
+          </div>
+          <div class="col-md-4">
+            <%- include('partials/checkout-field', { name: 'postalCode', label: 'Postal code', autocomplete: 'postal-code', maxlength: 7, placeholder: 'A1A 1A1', value: values.postalCode || '', error: errors.postalCode }) %>
+          </div>
+          <div class="col-md-6">
+            <%- include('partials/checkout-field', { name: 'phone', label: 'Phone number', type: 'tel', autocomplete: 'tel', maxlength: 20, placeholder: '519-555-0123', value: values.phone || '', error: errors.phone }) %>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="method-heading" class="mb-4">
+        <h2 id="method-heading" class="h4 mb-3">2. Shipping Method</h2>
+        <fieldset<% if (errors.shippingMethod) { %> aria-describedby="co-shippingMethod-error"<% } %>>
+          <legend class="visually-hidden">Shipping method</legend>
+          <div class="row g-3">
+            <% for (const option of methods) { %>
+              <% const optionTotals = totalsByMethod[option.value]; %>
+              <div class="col-md-6">
+                <div class="choice-box form-check">
+                  <input id="co-ship-<%= option.value %>" name="shippingMethod" type="radio" class="form-check-input"
+                         value="<%= option.value %>"<%= method === option.value ? ' checked' : '' %>
+                         data-shipping="<%= shippingText(optionTotals.shippingCents) %>"
+                         data-tax="<%= formatPrice(optionTotals.taxCents) %>"
+                         data-total="<%= formatPrice(optionTotals.totalCents) %>">
+                  <label for="co-ship-<%= option.value %>" class="form-check-label"><%= option.label %> - <%= shippingText(optionTotals.shippingCents) %></label>
+                </div>
+              </div>
+            <% } %>
+          </div>
+          <% if (errors.shippingMethod) { %><div id="co-shippingMethod-error" class="invalid-feedback d-block"><%= errors.shippingMethod %></div><% } %>
+        </fieldset>
+        <p class="small text-secondary mt-2 mb-0">Standard shipping is free on orders of $100 or more.</p>
+      </section>
+
+      <section aria-labelledby="payment-heading" class="mb-2">
+        <div class="d-flex flex-wrap align-items-baseline gap-3 mb-3">
+          <h2 id="payment-heading" class="h4 mb-0">3. Payment</h2>
+          <span id="payment-note" class="small text-secondary">Credit / Debit card. Your card number and CVV are never stored.</span>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <%- include('partials/checkout-field', { name: 'cardNumber', label: 'Card number', autocomplete: 'cc-number', inputmode: 'numeric', maxlength: 23, error: errors.cardNumber }) %>
+          </div>
+          <div class="col-6 col-md-3">
+            <%- include('partials/checkout-field', { name: 'cardExpiry', label: 'Expiry (MM/YY)', autocomplete: 'cc-exp', inputmode: 'numeric', maxlength: 7, placeholder: 'MM/YY', value: values.cardExpiry || '', error: errors.cardExpiry }) %>
+          </div>
+          <div class="col-6 col-md-3">
+            <%- include('partials/checkout-field', { name: 'cardCvv', label: 'CVV', type: 'password', autocomplete: 'cc-csc', inputmode: 'numeric', maxlength: 4, error: errors.cardCvv }) %>
+          </div>
+          <div class="col-md-6">
+            <%- include('partials/checkout-field', { name: 'cardName', label: 'Name on card', autocomplete: 'cc-name', maxlength: 100, value: values.cardName || '', error: errors.cardName }) %>
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <p class="small text-secondary mb-2">The billing address is the same as the shipping address.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-lg-4" aria-labelledby="summary-heading">
+      <div class="panel order-summary">
+        <h2 id="summary-heading" class="h4 pb-2 mb-3 border-bottom">Order Summary</h2>
+        <ul class="list-unstyled summary-lines pb-3 mb-3 border-bottom">
+          <% for (const line of lines) { %>
+            <li class="d-flex align-items-center gap-3 mb-2">
+              <div class="img-placeholder img-placeholder-xs" aria-hidden="true">img</div>
+              <span class="flex-grow-1"><%= line.label %> &times; <%= line.quantity %></span>
+              <span><%= formatPrice(line.lineSubtotalCents) %></span>
+            </li>
+          <% } %>
+        </ul>
+        <dl class="summary-figures pb-3 mb-3 border-bottom">
+          <div class="d-flex justify-content-between mb-1"><dt class="fw-normal">Subtotal</dt><dd id="summary-subtotal" class="mb-0"><%= formatPrice(totals.subtotalCents) %></dd></div>
+          <div class="d-flex justify-content-between mb-1"><dt class="fw-normal">Shipping</dt><dd id="summary-shipping" class="mb-0"><%= shippingText(totals.shippingCents) %></dd></div>
+          <div class="d-flex justify-content-between"><dt class="fw-normal">Tax (13% HST)</dt><dd id="summary-tax" class="mb-0"><%= formatPrice(totals.taxCents) %></dd></div>
+        </dl>
+        <div class="d-flex justify-content-between align-items-baseline mb-3 h4">
+          <span class="fw-bold">Total</span>
+          <span id="summary-total" class="fw-bold" aria-live="polite"><%= formatPrice(totals.totalCents) %></span>
+        </div>
+        <button type="submit" class="btn btn-dark w-100 py-2 fs-5">Place Order</button>
+        <p class="small text-secondary text-center mt-2 mb-0">By placing your order you agree to the <a href="/privacy" class="link-dark">Privacy Policy</a>.</p>
+      </div>
+    </aside>
+  </div>
+</form>
+
+<script>
+  // Picking a shipping method updates the Order Summary straight away. The server works out the
+  // same figures again when the order is placed, so this script is only for the customer's view.
+  for (const radio of document.querySelectorAll('input[name="shippingMethod"]')) {
+    radio.addEventListener('change', () => {
+      document.getElementById('summary-shipping').textContent = radio.dataset.shipping;
+      document.getElementById('summary-tax').textContent = radio.dataset.tax;
+      document.getElementById('summary-total').textContent = radio.dataset.total;
+    });
+  }
+</script>
+<%- include('partials/footer') %>

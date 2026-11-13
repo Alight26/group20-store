@@ -392,3 +392,66 @@ test('GET /account sends a logged-in user to the home page', async () => {
   assert.equal(res.status, 302);
   assert.equal(res.location, '/');
 });
+
+// ---------- UI-2 Sprint 1 fixes ----------
+
+// A product for the session tests below (auth tests otherwise need none).
+function makeAuthTestProduct() {
+  const result = db
+    .prepare(`INSERT INTO products (name, category, price_cents, colour, stock) VALUES ('Session Lamp', 'Home & Kitchen', 1000, 'White', 5)`)
+    .run();
+  return Number(result.lastInsertRowid);
+}
+
+test('log in and sign-up give a new session id; the guest cart merge and messages still work (UI-2 AC13)', async () => {
+  for (const how of ['sign-up', 'log in']) {
+    const email = `fixation-${how === 'sign-up' ? 'a' : 'b'}@example.com`;
+    if (how === 'log in') {
+      await createClient(server.base).request('/register', { method: 'POST', form: validForm({ email }) });
+    }
+    const client = createClient(server.base);
+    const productId = makeAuthTestProduct();
+    await client.request('/cart/add', { method: 'POST', form: { productId: String(productId), quantity: '2' } });
+    const guestSessionId = client.cookies['connect.sid'];
+    assert.ok(guestSessionId, `${how}: the guest has a session`);
+
+    const res = how === 'sign-up'
+      ? await client.request('/register', { method: 'POST', form: validForm({ email }) })
+      : await client.request('/login', { method: 'POST', form: { email, password: 'Secret#123' } });
+    assert.equal(res.status, 302, how);
+    assert.ok(client.cookies['connect.sid'], `${how}: there is a session afterwards`);
+    assert.notEqual(client.cookies['connect.sid'], guestSessionId, `${how}: the session id changed`);
+
+    // The merged cart is in the account, and the old session id no longer holds anything.
+    const userId = findUser(email).id;
+    const saved = db
+      .prepare('SELECT ci.quantity FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = ? AND ci.product_id = ?')
+      .get(userId, productId);
+    assert.equal(saved.quantity, 2, `${how}: the guest cart was merged`);
+    const oldSession = createClient(server.base);
+    oldSession.cookies['connect.sid'] = guestSessionId;
+    assert.match((await oldSession.request('/cart')).html, /Your cart is empty/, `${how}: the old session is gone`);
+
+    if (how === 'sign-up') {
+      // The flash message added before the new session was made still shows on the next page.
+      assert.match((await client.request('/')).html, /Account created - welcome, Ada/);
+    }
+  }
+});
+
+test('a stock message from the cart merge still shows after log in (UI-2 AC13)', async () => {
+  const email = 'fixation-c@example.com';
+  await createClient(server.base).request('/register', { method: 'POST', form: validForm({ email }) });
+  const client = createClient(server.base);
+  const productId = makeAuthTestProduct();
+  await client.request('/cart/add', { method: 'POST', form: { productId: String(productId), quantity: '3' } });
+  db.prepare('UPDATE products SET stock = 1 WHERE id = ?').run(productId);
+  await client.request('/login', { method: 'POST', form: { email, password: 'Secret#123' } });
+  assert.match((await client.request('/')).html, /Only 1 left of Session Lamp \(White\)/);
+});
+
+test('GET /login goes to the Account page (UI-2 AC14)', async () => {
+  const res = await createClient(server.base).request('/login');
+  assert.equal(res.status, 302);
+  assert.equal(res.location, '/account');
+});

@@ -162,12 +162,14 @@ test('the cart page lists name, colour/size, price, quantity, line subtotal and 
   assert.match(cart.html, /Continue shopping/);
 });
 
-test('the cart page leaves out the Sprint 2 parts: shipping, tax, promo, total, checkout, wishlist', async () => {
+test('the cart page leaves shipping, tax and the total to checkout, and has no promo code or wishlist yet', async () => {
   const client = createClient(server.base);
   await addToCart(client, makeProduct());
   const cart = await client.request('/cart');
   const main = cart.html.slice(cart.html.indexOf('<main'), cart.html.indexOf('</main>'));
-  assert.doesNotMatch(main, /Shipping|\btax\b|Promo|\bTotal\b|Checkout|wishlist/i);
+  // UI-2 added Proceed to Checkout and says shipping and tax are added there.
+  assert.match(main, /Shipping and tax are added at checkout\./);
+  assert.doesNotMatch(main, /Promo|\bTotal\b|wishlist/i);
 });
 
 test('+ and - change the quantity and the subtotals; - is disabled at 1 (AC4)', async () => {
