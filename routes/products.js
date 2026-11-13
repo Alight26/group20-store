@@ -2,6 +2,7 @@
 // UI-4 Filters: the Filters sidebar, chips and Clear all on the same listing.
 // The query building lives in lib/catalog.js; these routes only pick what the page shows.
 const express = require('express');
+const wishlist = require('../lib/wishlist');
 const reviews = require('../lib/reviews');
 const { addFlash } = require('../lib/flash');
 const catalog = require('../lib/catalog');
@@ -57,6 +58,8 @@ function renderProductPage(req, res, product, status = 200, review = { values: {
     title: product.name,
     product,
     variants: catalog.variantsOf(product),
+    // UI-5: the wishlist button shows "Saved" when this customer already saved it.
+    inWishlist: req.user ? wishlist.isSaved(req.user.id, product.id) : false,
     reviews: reviews.listReviews(product.name),
     rating: reviews.ratingSummary(product.name),
     alreadyReviewed: req.user ? reviews.hasReviewed(req.user.id, product.name) : false,

@@ -1,0 +1,38 @@
+<%- include('partials/header') %>
+<%
+  // REP-1: My Orders. orders = [{ id, status, total_cents, created_at, item_count }], newest first.
+  const placedOn = (text) => toDate(text).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+%>
+<h1 class="h3 mb-4">My Orders</h1>
+<% if (orders.length === 0) { %>
+  <div class="panel text-center">
+    <p class="h5 mb-3">You have no orders yet.</p>
+    <a href="/products" class="btn btn-dark">Start shopping</a>
+  </div>
+<% } else { %>
+  <div class="table-responsive cart-table-wrap">
+    <table class="table align-middle mb-0 orders-table">
+      <thead>
+        <tr>
+          <th scope="col">Order</th>
+          <th scope="col">Placed</th>
+          <th scope="col">Items</th>
+          <th scope="col">Total</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const order of orders) { %>
+          <tr data-order-id="<%= order.id %>">
+            <th scope="row"><a class="link-dark" href="/orders/<%= order.id %>">#<%= formatOrderNumber(order.id) %></a></th>
+            <td><%= placedOn(order.created_at) %></td>
+            <td><%= order.item_count %></td>
+            <td><%= formatPrice(order.total_cents) %></td>
+            <td><span class="status-pill<%= order.status === 'Delivered' ? ' status-delivered' : '' %>"><%= order.status %></span></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

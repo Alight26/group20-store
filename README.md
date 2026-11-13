@@ -127,6 +127,42 @@ It shows "Out of stock" (disabled) when `stock` is 0. The checks happen on the s
   saved cart (same product: quantities added, capped at the stock), then the guest cart is cleared.
 - `Cart (N)` in the header is the number of lines in the cart, not the number of units.
 
+## Checkout (UI-2)
+
+| Route | What it does |
+|---|---|
+| `GET /checkout` | S5 checkout page: shipping details, shipping method, card, Order Summary |
+| `POST /checkout` | checks the form, takes the (mock) payment, places the order, goes to the confirmation |
+| `GET /orders/:id` | S6 confirmation: order `G20-<id>`, items, shipping address, card brand + last 4, totals |
+
+- An empty cart, or a cart with an out-of-stock line, is sent back to the cart page with a message.
+  If stock dropped since adding, the cart page shows the lowered quantity first.
+- Every shipping and card field is checked on the server; each problem shows under its field and
+  the typed values stay (never the card number or CVV).
+- Shipping: Standard $10, free when the subtotal is $100 or more; Express $12. Tax: 13% HST on the
+  subtotal plus shipping, rounded to the cent. All money is whole cents (`lib/checkout.js`).
+- **Payment is a mock** - no real money moves. Any card number that passes the Luhn check is approved,
+  for example `4242 4242 4242 4242` with any future MM/YY and any 3-digit CVV. The test card
+  `4000 0000 0000 0002` is always declined. Only the card brand and last 4 digits are saved.
+- Placing an order is one database transaction: stock is lowered, the order and its lines are saved
+  (each line keeps the price paid), and the cart is emptied - or, if any product ran short, nothing.
+- Only whoever placed an order can open its page: the account it belongs to, or for a guest order the
+  same browser session. Anyone else gets "Page not found".
+
+## Order tracking (REP-1)
+
+Logged-in customers see **My Orders** in the header: every order with its date, items, total and
+status. Each order page shows a timeline (Placed, Processing, Shipped, Out for Delivery, Delivered)
+and an estimated delivery date (5 days for Standard, 2 for Express). Guests keep their confirmation
+page for the visit; order tracking needs an account. Nobody can open another customer's order.
+
+There is no manager screen yet (Sprint 3), so move an order on from the terminal:
+
+```
+npm run order-status -- G20-3 Shipped
+npm run order-status -- G20-3 "Out for Delivery"
+```
+
 ## Browse and search (UI-3)
 
 | Route | What it shows |
@@ -158,7 +194,8 @@ The query is built in `lib/catalog.js` (`buildProductQuery`, `findFilterOptions`
 
 Email verification, "Remember me", "Forgot password", the show-password button, redirecting managers
 to the dashboard, returning to the previous page after log-in, the My Account page, and real Terms /
-Privacy Policy pages. In the cart: shipping, tax, promo codes, the total, Proceed to Checkout, Move to
-wishlist, real product images, and keeping the price from when an item was added (the cart always
-shows the current price). In browsing: brand and rating filters, a price slider, the wishlist heart, review moderation and verified-purchase badges,
+Privacy Policy pages. In the cart: promo codes, Move to wishlist, real product images, and keeping the price from when an item was added (the cart always
+shows the current price). In browsing: brand and rating filters, a price slider, review moderation and verified-purchase badges,
 image thumbnails and sub-categories.
+At checkout: PayPal, a real payment provider, a separate billing address, saved addresses, confirmation
+emails, and order tracking (status timeline, carrier, My orders - REP-1).

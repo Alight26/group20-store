@@ -1,0 +1,50 @@
+<%- include('partials/header') %>
+<%
+  // UI-5: S9 Wishlist. items = [{ id, name, colour, size, price_cents, stock, added_at }], newest first.
+  // A product that sold out after it was saved stays here, marked "Out of stock".
+  const itemWord = items.length === 1 ? 'item' : 'items';
+  // added_at is SQLite's UTC "YYYY-MM-DD HH:MM:SS"; show it as "Nov 13, 2026".
+  const addedOn = (text) =>
+    new Date(text.replace(' ', 'T') + 'Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+%>
+<% if (items.length === 0) { %>
+  <h1 class="h3 mb-3">My Wishlist</h1>
+  <div class="panel text-center">
+    <p class="h5 mb-3">Your wishlist is empty.</p>
+    <a href="/products" class="btn btn-dark">Browse products</a>
+  </div>
+<% } else { %>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="h3 mb-0">My Wishlist (<%= items.length %> <%= itemWord %>)</h1>
+    <form action="/wishlist/add-all" method="post">
+      <button type="submit" class="btn btn-outline-dark">Add all to cart</button>
+    </form>
+  </div>
+  <ul class="list-unstyled d-grid gap-3 mb-0">
+    <% for (const item of items) { %>
+      <li class="panel wishlist-item d-flex flex-wrap align-items-center gap-3" data-product-id="<%= item.id %>">
+        <div class="img-placeholder wishlist-thumb" aria-hidden="true">img</div>
+        <div class="flex-grow-1">
+          <h2 class="h6 mb-1"><a class="link-dark" href="/products/<%= item.id %>"><%= productLabel(item) %></a></h2>
+          <p class="fw-bold mb-1"><%= formatPrice(item.price_cents) %></p>
+          <% if (item.stock > 0) { %>
+            <p class="small text-secondary mb-0">In stock</p>
+          <% } else { %>
+            <p class="small text-danger fw-semibold mb-0">Out of stock</p>
+          <% } %>
+        </div>
+        <div class="d-flex flex-column align-items-end gap-2">
+          <span class="small text-secondary">Added <%= addedOn(item.added_at) %></span>
+          <div class="d-flex gap-2">
+            <%- include('partials/add-to-cart', { product: item }) %>
+            <form action="/wishlist/remove" method="post">
+              <input type="hidden" name="productId" value="<%= item.id %>">
+              <button type="submit" class="btn btn-outline-dark" aria-label="Remove <%= productLabel(item) %> from wishlist">Remove</button>
+            </form>
+          </div>
+        </div>
+      </li>
+    <% } %>
+  </ul>
+<% } %>
+<%- include('partials/footer') %>

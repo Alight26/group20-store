@@ -4,7 +4,7 @@
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/products', label: 'Categories' },
-    { href: '/wishlist', label: 'Wishlist' },   // Wishlist is Sprint 2
+    { href: '/wishlist', label: 'Wishlist' },   // UI-5
   ];
   // The S7 form posts to /register and /login, which are still the Account page.
   const accountPaths = ['/account', '/register', '/login'];
@@ -18,6 +18,7 @@
   // header links there say aria-current="true" (current item) and a screen reader announces
   // "current page" only once. Pages without a breadcrumb (Home, Cart, Account) keep "page".
   const currentValue = isProductPage ? 'true' : 'page';
+  const isOrdersPage = currentPath === '/orders' || currentPath.startsWith('/orders/');
   // Category bar: "All" is current on the plain listing, a category on its own listing.
   const onListing = currentPath === '/products';
   const allIsCurrent = onListing && !currentCategory && !searchWords;
@@ -58,6 +59,10 @@
             <a class="nav-link<%= isCurrent('/cart') ? ' active' : '' %>" href="/cart"<% if (isCurrent('/cart')) { %> aria-current="page"<% } %>>Cart (<span class="cart-count"><%= cartCount %></span>)</a>
           </li>
           <% if (user) { %>
+            <%# REP-1: My Orders, current on the list and on any order page. %>
+            <li class="nav-item">
+              <a class="nav-link<%= isOrdersPage ? ' active' : '' %>" href="/orders"<% if (isOrdersPage) { %> aria-current="page"<% } %>>My Orders</a>
+            </li>
             <li class="nav-item"><span class="nav-link text-dark">Hi, <%= user.firstName %></span></li>
             <li class="nav-item">
               <form action="/logout" method="post">
