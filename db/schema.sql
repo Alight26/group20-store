@@ -41,3 +41,12 @@ CREATE TABLE IF NOT EXISTS cart_items (
   quantity   INTEGER NOT NULL CHECK (quantity > 0),
   UNIQUE (cart_id, product_id)                     -- adding the same product again raises the quantity
 );
+
+-- UI-5 Wishlist. Only logged-in customers have a wishlist. One row per saved product.
+CREATE TABLE IF NOT EXISTS wishlist_items (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  added_at   TEXT    DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, product_id)                     -- saving the same product twice keeps one row
+);

@@ -152,3 +152,6 @@ input:focus-visible {
   .listing-filters { grid-area: filters; }
   .listing-results { grid-area: results; }
 }
+
+/* UI-5 Wishlist (S9): a small square thumbnail on each saved product. */
+.wishlist-thumb { width: 96px; flex: 0 0 96px; }
