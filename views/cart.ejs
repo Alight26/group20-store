@@ -3,8 +3,10 @@
   // S4 Shopping Cart. lines = [{ productId, name, label, colour, size, priceCents, stock, quantity,
   // lineSubtotalCents, outOfStock }], subtotalCents leaves out the out-of-stock lines.
   // label is the name plus colour/size, so screen readers can tell two variants apart.
-  // Shipping, tax, promo code, Total, Proceed to Checkout and Move to wishlist come in Sprint 2.
+  // Shipping and tax are worked out on the checkout page (UI-2). Promo code and Move to wishlist come later.
   const itemWord = lines.length === 1 ? 'item' : 'items';
+  // A sold-out line must be removed before checking out (the server checks this too).
+  const hasOutOfStock = lines.some((line) => line.outOfStock);
 %>
 <% if (lines.length === 0) { %>
   <h1 class="h3 mb-3">Your Cart</h1>
@@ -85,8 +87,15 @@
           <dt class="fw-normal">Subtotal</dt>
           <dd class="cart-subtotal mb-0 fw-bold"><%= formatPrice(subtotalCents) %></dd>
         </dl>
-        <% if (lines.some((line) => line.outOfStock)) { %>
+        <% if (hasOutOfStock) { %>
           <p class="small text-secondary mt-2 mb-0">Out-of-stock items are not included.</p>
+        <% } %>
+        <p class="small text-secondary mt-2 mb-3">Shipping and tax are added at checkout.</p>
+        <% if (hasOutOfStock) { %>
+          <button type="button" class="btn btn-dark w-100 py-2" disabled aria-describedby="checkout-note">Proceed to Checkout</button>
+          <p id="checkout-note" class="small text-danger-emphasis mt-2 mb-0">Remove out-of-stock items to check out.</p>
+        <% } else { %>
+          <a href="/checkout" class="btn btn-dark w-100 py-2">Proceed to Checkout</a>
         <% } %>
       </div>
     </aside>

@@ -1,0 +1,13 @@
+<%
+  // UI-2: one labelled text box on the S5 checkout form, with its error message under it.
+  // Pass: name, label, autocomplete, value, error; optional: type, inputmode, maxlength, placeholder.
+  // Leave out value for the card number and CVV: they are never sent back to the page.
+  // The error is linked to the box (aria-describedby), so a screen reader reads it with the field.
+  const id = `co-${name}`;
+  const errorId = `${id}-error`;
+  const hasError = Boolean(locals.error);
+%>
+<label for="<%= id %>" class="form-label"><%= label %></label>
+<input id="<%= id %>" name="<%= name %>" type="<%= locals.type || 'text' %>" class="form-control<%= hasError ? ' is-invalid' : '' %>"
+       autocomplete="<%= autocomplete %>"<% if (locals.inputmode) { %> inputmode="<%= inputmode %>"<% } %><% if (locals.maxlength) { %> maxlength="<%= maxlength %>"<% } %><% if (locals.placeholder) { %> placeholder="<%= placeholder %>"<% } %><% if (locals.value !== undefined) { %> value="<%= value %>"<% } %><% if (hasError) { %> aria-invalid="true" aria-describedby="<%= errorId %>"<% } %> required>
+<% if (hasError) { %><div id="<%= errorId %>" class="invalid-feedback"><%= error %></div><% } %>

@@ -1,0 +1,92 @@
+<%- include('partials/header') %>
+<%
+  // S6 Order Confirmation. order = the orders row plus items [{ product_label, price_cents, quantity }].
+  // justPlaced = show the thank-you banner (only right after Place Order).
+  // REP-1: steps = the status timeline [{ status, done, current, at }], delivery = { delivered, date }.
+  // Still deferred: carrier and tracking number (no carrier integration). No email is sent,
+  // so the page does not say one was.
+  const when = (text) => new Date(text.replace(' ', 'T') + 'Z')
+    .toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const deliveryText = delivery.date.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const shippingText = order.shipping_cents === 0 ? 'FREE' : formatPrice(order.shipping_cents);
+  const phone = order.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+%>
+<% if (justPlaced) { %>
+  <section class="confirm-banner d-flex flex-wrap align-items-center gap-4 mb-4" aria-labelledby="thanks-heading">
+    <div class="confirm-check" aria-hidden="true">&#10003;</div>
+    <div class="flex-grow-1">
+      <h1 id="thanks-heading" class="h3 mb-1">Thank you! Your order has been placed.</h1>
+      <p class="mb-0 text-secondary">Order #<%= orderNumber %>. Keep this number if you need to contact us about your order.</p>
+    </div>
+    <a href="/products" class="btn btn-outline-dark btn-lg">Continue Shopping</a>
+  </section>
+<% } %>
+
+<% if (justPlaced) { %>
+  <h2 class="h3 mb-1">Order #<%= orderNumber %></h2>
+<% } else { %>
+  <h1 class="h3 mb-1">Order #<%= orderNumber %></h1>
+<% } %>
+<p class="text-secondary mb-3">
+  <% if (delivery.delivered) { %>Delivered on <%= deliveryText %><% } else { %>Estimated delivery: <%= deliveryText %><% } %>
+</p>
+
+<section class="mb-5" aria-labelledby="status-heading">
+  <h2 id="status-heading" class="visually-hidden">Order Status: <%= order.status %></h2>
+  <ol class="status-track list-unstyled">
+    <% for (const step of steps) { %>
+      <li class="status-step<%= step.done ? ' done' : '' %>"<% if (step.current) { %> aria-current="step"<% } %>>
+        <span class="status-dot" aria-hidden="true"><%= step.done ? '\u2713' : '' %></span>
+        <span class="fw-semibold"><%= step.status %></span>
+        <span class="small text-secondary"><%= step.at ? when(step.at) : (step.done ? '' : 'Not yet') %></span>
+      </li>
+    <% } %>
+  </ol>
+</section>
+
+<div class="row g-4 align-items-start">
+  <section class="col-lg-6" aria-labelledby="items-heading">
+    <h2 id="items-heading" class="h4 mb-3">Items in this order</h2>
+    <ul class="list-unstyled mb-4">
+      <% for (const item of order.items) { %>
+        <li class="d-flex align-items-center gap-3 mb-3">
+          <div class="img-placeholder img-placeholder-sm" aria-hidden="true">img</div>
+          <span class="flex-grow-1"><%= item.product_label %> &times; <%= item.quantity %></span>
+          <span><%= formatPrice(item.price_cents * item.quantity) %></span>
+        </li>
+      <% } %>
+    </ul>
+    <div class="d-flex flex-wrap gap-2">
+      <% if (user && order.user_id === user.id) { %><a href="/orders" class="btn btn-outline-dark">View all orders</a><% } %>
+      <a href="/contact" class="btn btn-outline-dark">Need help?</a>
+    </div>
+  </section>
+
+  <section class="col-md-6 col-lg-3" aria-labelledby="address-heading">
+    <div class="info-box h-100">
+      <h2 id="address-heading" class="h5 mb-3">Shipping address</h2>
+      <address class="mb-0">
+        <%= order.full_name %><br>
+        <%= order.street %><br>
+        <%= order.city %>, <%= order.province %> <%= order.postal_code %><br>
+        <%= phone %><br>
+        <%= order.email %>
+      </address>
+      <p class="small text-secondary mt-2 mb-0"><%= order.shipping_method === 'express' ? 'Express (1-2 days)' : 'Standard (3-5 days)' %></p>
+    </div>
+  </section>
+
+  <section class="col-md-6 col-lg-3" aria-labelledby="payment-heading">
+    <div class="info-box h-100">
+      <h2 id="payment-heading" class="h5 mb-3">Payment &amp; totals</h2>
+      <p class="mb-2"><span class="visually-hidden"><%= order.card_brand %> card ending in <%= order.card_last4 %></span><span aria-hidden="true"><%= order.card_brand %> &bull;&bull;&bull;&bull; <%= order.card_last4 %></span></p>
+      <dl class="mb-0">
+        <div class="d-flex justify-content-between"><dt class="fw-normal">Subtotal</dt><dd class="mb-1"><%= formatPrice(order.subtotal_cents) %></dd></div>
+        <div class="d-flex justify-content-between"><dt class="fw-normal">Shipping</dt><dd class="mb-1"><%= shippingText %></dd></div>
+        <div class="d-flex justify-content-between"><dt class="fw-normal">Tax (13% HST)</dt><dd class="mb-1"><%= formatPrice(order.tax_cents) %></dd></div>
+        <div class="d-flex justify-content-between fw-bold fs-5 mt-2"><dt>Total</dt><dd class="mb-0"><%= formatPrice(order.total_cents) %></dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+<%- include('partials/footer') %>

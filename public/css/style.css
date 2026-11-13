@@ -153,5 +153,66 @@ input:focus-visible {
   .listing-results { grid-area: results; }
 }
 
+/* UI-2: S5 checkout (step bar, guest banner, shipping method boxes) and S6 confirmation. */
+.checkout-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.checkout-steps li { display: flex; align-items: center; gap: 0.5rem; }
+/* The line between steps, like the wireframe. */
+.checkout-steps li + li::before { content: ""; width: 3rem; border-top: 2px solid #aaa; margin-right: 1rem; }
+.checkout-steps a { color: #222; }
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid #444;
+  border-radius: 50%;
+  font-size: 0.9rem;
+}
+.checkout-steps .done .step-number,
+.checkout-steps .current .step-number { background: #444; color: #fff; }
+
+.guest-banner { border: 1px solid #bbb; background: #f7f7f7; padding: 1.25rem 1.5rem; }
+.choice-box { border: 2px solid #444; padding: 0.85rem 1rem 0.85rem 2.5rem; margin: 0; }
+/* Bootstrap's light-grey radio border is hard to see; a darker one meets contrast. */
+.choice-box .form-check-input { border-color: #666; }
+select:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
+
+.img-placeholder-xs { width: 3rem; height: 3rem; aspect-ratio: auto; flex-shrink: 0; font-size: 0.8rem; }
+.summary-figures dd, .summary-figures dt { margin-bottom: 0; }
+
+.confirm-banner { border: 2px solid #444; background: #f4f4f4; padding: 1.5rem 2rem; }
+.confirm-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: #444;
+  color: #fff;
+  font-size: 1.75rem;
+  flex-shrink: 0;
+}
+.info-box { border: 1px solid #bbb; padding: 1.25rem 1.5rem; background: #fff; }
+.info-box address { line-height: 1.6; }
+
+/* REP-1 Order Tracking: the S6 status timeline (a row of steps, stacked on narrow screens). */
+.status-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin: 0; }
+.status-step { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; position: relative; }
+.status-step::before { content: ""; position: absolute; top: 1.1rem; right: 50%; width: 100%; height: 4px; background: #ccc; z-index: 0; }
+.status-step:first-child::before { display: none; }
+.status-step.done::before { background: #444; }
+.status-dot { width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 3px solid #444; background: #fff;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; position: relative; z-index: 1; }
+.status-step.done .status-dot { background: #444; }
+@media (max-width: 575px) {
+  .status-track { grid-template-columns: 1fr; }
+  .status-step { flex-direction: row; text-align: left; }
+  .status-step::before { display: none; }
+}
+.status-pill { display: inline-block; padding: 0.1rem 0.6rem; border: 1px solid #444; border-radius: 999px; font-size: 0.875rem; }
+.status-delivered { background: #444; color: #fff; }
+
 /* UI-5 Wishlist (S9): a small square thumbnail on each saved product. */
 .wishlist-thumb { width: 96px; flex: 0 0 96px; }
