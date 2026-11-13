@@ -149,6 +149,20 @@ It shows "Out of stock" (disabled) when `stock` is 0. The checks happen on the s
 - Only whoever placed an order can open its page: the account it belongs to, or for a guest order the
   same browser session. Anyone else gets "Page not found".
 
+## Order tracking (REP-1)
+
+Logged-in customers see **My Orders** in the header: every order with its date, items, total and
+status. Each order page shows a timeline (Placed, Processing, Shipped, Out for Delivery, Delivered)
+and an estimated delivery date (5 days for Standard, 2 for Express). Guests keep their confirmation
+page for the visit; order tracking needs an account. Nobody can open another customer's order.
+
+There is no manager screen yet (Sprint 3), so move an order on from the terminal:
+
+```
+npm run order-status -- G20-3 Shipped
+npm run order-status -- G20-3 "Out for Delivery"
+```
+
 ## Browse and search (UI-3)
 
 | Route | What it shows |

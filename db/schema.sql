@@ -78,3 +78,13 @@ CREATE TABLE IF NOT EXISTS order_items (
   price_cents   INTEGER NOT NULL CHECK (price_cents >= 0),
   quantity      INTEGER NOT NULL CHECK (quantity > 0)
 );
+
+-- REP-1 Order Tracking: when an order reached each status, for the S6 timeline.
+-- "Placed" is not stored here; it is the order's own created_at.
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id         INTEGER PRIMARY KEY,
+  order_id   INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  status     TEXT    NOT NULL
+               CHECK (status IN ('Processing', 'Shipped', 'Out for Delivery', 'Delivered')),
+  changed_at TEXT    DEFAULT CURRENT_TIMESTAMP
+);
