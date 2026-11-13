@@ -213,3 +213,6 @@ select:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
 }
 .status-pill { display: inline-block; padding: 0.1rem 0.6rem; border: 1px solid #444; border-radius: 999px; font-size: 0.875rem; }
 .status-delivered { background: #444; color: #fff; }
+
+/* UI-5 Wishlist (S9): a small square thumbnail on each saved product. */
+.wishlist-thumb { width: 96px; flex: 0 0 96px; }

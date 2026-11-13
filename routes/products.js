@@ -2,6 +2,7 @@
 // UI-4 Filters: the Filters sidebar, chips and Clear all on the same listing.
 // The query building lives in lib/catalog.js; these routes only pick what the page shows.
 const express = require('express');
+const wishlist = require('../lib/wishlist');
 const catalog = require('../lib/catalog');
 
 const router = express.Router();
@@ -58,6 +59,8 @@ router.get('/products/:id', (req, res, next) => {
     title: product.name,
     product,
     variants: catalog.variantsOf(product),
+    // UI-5: the wishlist button shows "Saved" when this customer already saved it.
+    inWishlist: req.user ? wishlist.isSaved(req.user.id, product.id) : false,
   });
 });
 

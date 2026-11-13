@@ -88,3 +88,12 @@ CREATE TABLE IF NOT EXISTS order_status_history (
                CHECK (status IN ('Processing', 'Shipped', 'Out for Delivery', 'Delivered')),
   changed_at TEXT    DEFAULT CURRENT_TIMESTAMP
 );
+
+-- UI-5 Wishlist. Only logged-in customers have a wishlist. One row per saved product.
+CREATE TABLE IF NOT EXISTS wishlist_items (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  added_at   TEXT    DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, product_id)                     -- saving the same product twice keeps one row
+);
