@@ -157,3 +157,5 @@ input:focus-visible {
 .stars { color: #b8860b; letter-spacing: 0.05em; }
 .stars-empty { color: #767676; }
 .review-body { white-space: pre-line; }
+/* Bootstrap's light-grey radio border is hard to see; a darker one meets contrast (as on checkout). */
+#reviews .form-check-input { border-color: #666; }
