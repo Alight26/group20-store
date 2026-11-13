@@ -32,7 +32,7 @@
       <% if (!user) { %>
         <div class="guest-banner mb-4">
           <strong class="me-3">Checking out as guest.</strong>
-          <span class="text-secondary">Have an account? <a href="/account" class="link-dark">Log in</a> to use your saved details.</span>
+          <span class="text-secondary">Have an account? <a href="/account?next=/checkout" class="link-dark">Log in</a> to use your saved details.</span>
         </div>
       <% } %>
 
@@ -40,7 +40,7 @@
         <div class="alert alert-danger" role="alert">Please fix the highlighted fields below.</div>
       <% } %>
       <% if (declined) { %>
-        <div id="payment-declined" class="alert alert-danger" role="alert">Your card was declined. No order was placed.</div>
+        <div id="payment-declined" class="alert alert-danger" role="alert" tabindex="-1">Your card was declined. No order was placed.</div>
       <% } %>
 
       <section aria-labelledby="shipping-heading" class="mb-4">
@@ -148,7 +148,7 @@
           <span class="fw-bold">Total</span>
           <span id="summary-total" class="fw-bold" aria-live="polite"><%= formatPrice(totals.totalCents) %></span>
         </div>
-        <button type="submit" class="btn btn-dark w-100 py-2 fs-5">Place Order</button>
+        <button id="place-order" type="submit" class="btn btn-dark w-100 py-2 fs-5">Place Order</button>
         <p class="small text-secondary text-center mt-2 mb-0">By placing your order you agree to the <a href="/privacy" class="link-dark">Privacy Policy</a>.</p>
       </div>
     </aside>
@@ -165,5 +165,23 @@
       document.getElementById('summary-total').textContent = radio.dataset.total;
     });
   }
+
+  // After a failed submit, put the keyboard focus on the first field to fix (or on the
+  // "declined" message), so nobody has to tab through the whole header to get there.
+  const firstProblem = document.querySelector('[aria-invalid="true"]') || document.getElementById('payment-declined');
+  if (firstProblem) firstProblem.focus();
+
+  // One click places one order: the button turns off while the order is being placed, so a
+  // double-click cannot send the form twice. (The server copes with a second send anyway.)
+  const placeOrder = document.getElementById('place-order');
+  placeOrder.form.addEventListener('submit', () => {
+    placeOrder.disabled = true;
+    placeOrder.textContent = 'Placing order...';
+  });
+  // Coming back with the browser's Back button can show the page as it was left: turn it on again.
+  window.addEventListener('pageshow', () => {
+    placeOrder.disabled = false;
+    placeOrder.textContent = 'Place Order';
+  });
 </script>
 <%- include('partials/footer') %>

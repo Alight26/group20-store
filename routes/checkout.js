@@ -1,7 +1,7 @@
 // UI-2: the S5 checkout page, placing an order, and the S6 confirmation page.
 // The rules live in lib/checkout.js; these routes check the cart, read the form and redirect.
 const express = require('express');
-const { getCartView, toPositiveInteger } = require('../lib/cart');
+const { getCartView, countLines, toPositiveInteger } = require('../lib/cart');
 const checkout = require('../lib/checkout');
 const { addFlash } = require('../lib/flash');
 
@@ -67,6 +67,13 @@ router.get('/checkout', (req, res) => {
 });
 
 router.post('/checkout', (req, res) => {
+  // A double-click on Place Order sends the form twice. The first one places the order and
+  // empties the cart, but the browser shows the answer to the second one. So while the
+  // confirmation has not been seen yet, an empty cart here means "already placed": send the
+  // customer to that order instead of to the empty cart (a guest has no order list to find it in).
+  const justPlacedOrderId = req.session.justPlacedOrderId;
+  if (justPlacedOrderId && countLines(req) === 0) return res.redirect(`/orders/${justPlacedOrderId}`);
+
   const { view, problems } = cartForCheckout(req);
   if (problems) return backToCart(req, res, problems);
 

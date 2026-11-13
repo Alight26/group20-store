@@ -2,6 +2,7 @@
 <%
   // S7: Log In (left) and Create Account (right).
   // register = { values, errors }  login = { email, error }
+  // next = the page to return to after log-in or sign-up (e.g. /checkout), or '' for the home page.
   const errors = register.errors;
   const values = register.values;
   const hasRegisterErrors = Object.keys(errors).length > 0;
@@ -30,6 +31,7 @@
       <% } %>
 
       <form action="/login" method="post" novalidate>
+        <% if (next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
         <div class="mb-3">
           <label for="login-email" class="form-label">Email address</label>
           <input id="login-email" name="email" type="email" class="form-control" autocomplete="email"
@@ -58,6 +60,7 @@
       <% } %>
 
       <form action="/register" method="post" novalidate>
+        <% if (next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
         <div class="row g-3 mb-3">
           <div class="col-sm-6">
             <% let f = fieldAttrs('firstName'); %>

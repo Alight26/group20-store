@@ -127,7 +127,8 @@ test('a guest sees the guest banner with a log-in link, the three sections and t
   const main = mainOf(res.html);
   assert.match(main, /<h1[^>]*>Checkout<\/h1>/);
   assert.match(main, /Checking out as guest\./);
-  assert.match(main, /<a href="\/account"[^>]*>Log in<\/a>/);
+  // The log-in link brings the customer back to checkout afterwards (see the next test).
+  assert.match(main, /<a href="\/account\?next=\/checkout"[^>]*>Log in<\/a>/);
   assert.doesNotMatch(main, /deleted after the order/, 'no guest-data deletion claim');
   for (const heading of ['1. Shipping Information', '2. Shipping Method', '3. Payment', 'Order Summary']) {
     assert.match(main, new RegExp(`<h2[^>]*>${heading.replace('.', '\\.')}</h2>`), heading);
@@ -421,4 +422,73 @@ test('a guest who logs in after ordering can still see that order (AC11, AC13)',
   const orderId = await placeOrderOk(client);
   await signUp(client, newEmail());
   assert.equal((await client.request(`/orders/${orderId}`)).status, 200);
+});
+
+// ---------- Double-clicking Place Order (round 2 finding) ----------
+
+test('a second Place Order right after the first lands on that order, not on the empty cart (AC7, AC10)', async () => {
+  // A double-click sends the form twice. The browser shows the answer to the LAST request,
+  // so that one must also lead to the confirmation, and must not place a second order.
+  const client = createClient(server.base);
+  const productId = makeProduct({ stock: 5 });
+  await addToCart(client, productId, 1);
+  const before = countOrders();
+
+  const orderId = await placeOrderOk(client);
+  const second = await placeOrder(client);
+  assert.equal(second.status, 302);
+  assert.equal(second.location, `/orders/${orderId}`);
+  assert.equal(countOrders(), before + 1, 'only one order saved');
+  assert.equal(stockOf(productId), 4, 'stock lowered once');
+
+  const page = await client.request(second.location);
+  assert.equal(page.status, 200);
+  assert.match(mainOf(page.html), /Thank you! Your order has been placed\./);
+  assert.match(mainOf(page.html), new RegExp(`G20-${orderId}`));
+  assert.doesNotMatch((await client.request('/cart')).html, /Your cart is empty\. Add something before checking out\./);
+});
+
+test('the same works for a logged-in customer (AC7, AC12)', async () => {
+  const client = createClient(server.base);
+  await signUp(client, newEmail());
+  await addToCart(client, makeProduct(), 1);
+  const orderId = await placeOrderOk(client);
+  const second = await placeOrder(client);
+  assert.equal(second.location, `/orders/${orderId}`);
+});
+
+test('once the confirmation has been seen, an empty-cart Place Order goes back to the cart as usual (AC1)', async () => {
+  const client = createClient(server.base);
+  await addToCart(client, makeProduct(), 1);
+  const orderId = await placeOrderOk(client);
+  assert.equal((await client.request(`/orders/${orderId}`)).status, 200);
+  const later = await placeOrder(client);
+  assert.equal(later.location, '/cart');
+});
+
+test('the Place Order button is disabled while the order is being placed (AC7)', async () => {
+  const client = createClient(server.base);
+  await addToCart(client, makeProduct(), 1);
+  const html = (await client.request('/checkout')).html;
+  assert.match(html, /id="place-order"/);
+  assert.match(html, /placeOrder\.disabled = true/);
+});
+
+// ---------- Log in from the guest banner (round 2 nit) ----------
+
+test('logging in from the checkout guest banner comes back to checkout with the merged cart (AC2)', async () => {
+  const email = newEmail();
+  await signUp(createClient(server.base), email);
+
+  const client = createClient(server.base);
+  await addToCart(client, makeProduct({ name: 'Banner Lamp' }), 1);
+  const account = await client.request('/account?next=/checkout');
+  assert.match(account.html, /<input type="hidden" name="next" value="\/checkout">/);
+
+  const res = await client.request('/login', { method: 'POST', form: { email, password: 'Secret#123', next: '/checkout' } });
+  assert.equal(res.status, 302);
+  assert.equal(res.location, '/checkout');
+  const page = await client.request('/checkout');
+  assert.equal(page.status, 200);
+  assert.match(mainOf(page.html), /Banner Lamp/);
 });

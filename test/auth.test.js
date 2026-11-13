@@ -455,3 +455,31 @@ test('GET /login goes to the Account page (UI-2 AC14)', async () => {
   assert.equal(res.status, 302);
   assert.equal(res.location, '/account');
 });
+
+test('log-in and sign-up go back to a page on this site given as next, and ignore anything else', async () => {
+  await createClient(server.base).request('/register', { method: 'POST', form: validForm({ email: 'next@example.com' }) });
+  const cases = [
+    ['/checkout', '/checkout'],
+    ['https://evil.example/', '/'],
+    ['//evil.example/', '/'],
+    ['/\\evil.example/', '/'],
+    ['', '/'],
+  ];
+  for (const [next, expected] of cases) {
+    const res = await createClient(server.base).request('/login', {
+      method: 'POST', form: { email: 'next@example.com', password: 'Secret#123', next },
+    });
+    assert.equal(res.location, expected, `log-in next=${next}`);
+  }
+  const signUp = await createClient(server.base).request('/register', {
+    method: 'POST', form: validForm({ email: 'next2@example.com', next: '/checkout' }),
+  });
+  assert.equal(signUp.location, '/checkout');
+});
+
+test('a logged-in user who opens /account?next=/checkout goes straight there', async () => {
+  const client = createClient(server.base);
+  await client.request('/register', { method: 'POST', form: validForm({ email: 'next3@example.com' }) });
+  const res = await client.request('/account?next=/checkout');
+  assert.equal(res.location, '/checkout');
+});
