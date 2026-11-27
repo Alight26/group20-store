@@ -1,7 +1,14 @@
 <%#
-  REP-3: a star rating, e.g. 4.5 -> four full stars and one empty, read out as "4.5 out of 5 stars".
+  REP-3: a star rating, read out as "4.5 out of 5 stars".
     include('partials/stars', { rating: 4.5 })
   (wrapped in an EJS output tag, like the other partials)
+  Sprint 3 fix: rounded to the nearest HALF star, so 4.5 shows four and a half stars (it used to
+  round up to five full stars). 4.2 -> 4, 4.3 -> 4.5, 4.8 -> 5.
 %>
-<% const full = Math.round(rating); %>
-<span class="stars" role="img" aria-label="<%= rating %> out of 5 stars"><%= '★'.repeat(full) %><span class="stars-empty"><%= '☆'.repeat(5 - full) %></span></span>
+<%
+  const halves = Math.round(rating * 2);   // 4.5 -> 9 half stars
+  const full = Math.floor(halves / 2);
+  const half = halves % 2;
+  const empty = 5 - full - half;
+%>
+<span class="stars" role="img" aria-label="<%= rating %> out of 5 stars"><% for (let i = 0; i < full; i += 1) { %><span class="star-full">★</span><% } %><% if (half) { %><span class="star-half">☆</span><% } %><% for (let i = 0; i < empty; i += 1) { %><span class="star-empty">☆</span><% } %></span>

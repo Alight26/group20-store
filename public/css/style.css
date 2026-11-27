@@ -219,7 +219,18 @@ select:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
 
 /* REP-3 Product Reviews: star ratings and review text. */
 .stars { color: #b8860b; letter-spacing: 0.05em; }
-.stars-empty { color: #767676; }
+.stars-empty, .star-empty { color: #767676; }
+/* Sprint 3: a half star is an empty (outline) star with a gold full star over its left half. */
+.star-half { position: relative; display: inline-block; color: #767676; }
+.star-half::before {
+  content: "★";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  overflow: hidden;
+  color: #b8860b;
+}
 .review-body { white-space: pre-line; }
 /* Bootstrap's light-grey radio border is hard to see; a darker one meets contrast (as on checkout). */
 #reviews .form-check-input { border-color: #666; }
