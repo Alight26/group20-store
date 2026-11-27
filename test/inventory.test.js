@@ -69,7 +69,7 @@ test('a manager who logs in lands on the Manager Panel; a customer does not (AC1
   assert.equal(loginRes.location, '/manager');
   const panel = await client.request('/manager');
   assert.equal(panel.status, 302);
-  assert.equal(panel.location, '/manager/inventory');
+  assert.equal(panel.location, '/manager/reports'); // REP-2 made Sales Reports the landing page
 
   const customer = createClient(server.base);
   await customer.request('/register', { method: 'POST', form: validForm({ email: 'plain@example.com' }) });
