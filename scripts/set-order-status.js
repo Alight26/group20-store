@@ -1,4 +1,5 @@
-// REP-1: move an order to a new status, until managers get a screen for it (Sprint 3).
+// REP-1: move an order to a new status from the terminal (handy for testing). Managers normally
+// use the Orders page in the Manager Panel (/manager/orders).
 //   npm run order-status -- G20-3 Shipped
 //   npm run order-status -- 3 "Out for Delivery"
 // Statuses: Placed, Processing, Shipped, Out for Delivery, Delivered.

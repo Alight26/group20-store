@@ -1,7 +1,9 @@
 // REP-4: the Manager Panel (wireframes S10/S11). Every route here is for managers only.
-// REP-2 (Sales Reports) and manager order status will add their pages to this file.
+// Pages: Inventory (REP-4), Orders (manager order status). REP-2 adds Sales Reports.
 const express = require('express');
 const inventory = require('../lib/inventory');
+const orders = require('../lib/orders');
+const { formatOrderNumber } = require('../lib/checkout');
 const { productLabel } = require('../lib/cart');
 const { addFlash } = require('../lib/flash');
 const { requireManager } = require('../middleware/require-manager');
@@ -51,6 +53,34 @@ router.post('/manager/inventory/:id/restock', requireManager, (req, res) => {
     }
   }
   res.redirect(`/manager/inventory${back}`);
+});
+
+// Sprint 3, manager order status: every order, newest first, with a menu to move it forward.
+// The customer's My Orders list and S6 timeline read the same status, so they follow at once.
+router.get('/manager/orders', requireManager, (req, res) => {
+  const status = orders.STATUSES.includes(req.query.status) ? req.query.status : '';
+  res.render('manager-orders', {
+    title: 'Orders',
+    status,
+    statuses: orders.STATUSES,
+    orders: orders.listAllOrders({ status }),
+    laterStatuses: orders.laterStatuses,
+    formatOrderNumber,
+    toDate: orders.toDate,
+    back: status ? `?status=${encodeURIComponent(status)}` : '',
+  });
+});
+
+router.post('/manager/orders/:id/status', requireManager, (req, res) => {
+  const body = req.body || {};
+  const back = typeof body.back === 'string' && body.back.startsWith('?') ? body.back : '';
+  const orderId = /^\d+$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const status = typeof body.status === 'string' ? body.status : '';
+
+  const problem = orders.advanceStatus(orderId, status);
+  if (problem) addFlash(req, 'danger', problem);
+  else addFlash(req, 'success', `Order ${formatOrderNumber(orderId)} is now ${status}.`);
+  res.redirect(`/manager/orders${back}`);
 });
 
 module.exports = router;

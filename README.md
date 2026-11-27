@@ -87,6 +87,7 @@ routes/
   products.js             UI-3: GET /products (listing + search), GET /products/:id (product page)
   pages.js                S1 home page, Privacy / Terms / Contact placeholders
   manager.js              REP-4: GET /manager, GET /manager/inventory, POST /manager/inventory/:id/restock
+                          order status: GET /manager/orders, POST /manager/orders/:id/status
 views/
   partials/header.ejs     header, search, nav, category bar, flash message
   partials/footer.ejs     footer
@@ -99,6 +100,7 @@ views/
   product.ejs             S3 Product Detail
   placeholder.ejs         simple page for placeholders and errors
   manager-inventory.ejs   S11 Inventory (Manager Panel)
+  manager-orders.ejs      Orders: move an order's status forward (Manager Panel)
   partials/manager-header.ejs, manager-footer.ejs  Manager Panel layout (sidebar)
 public/css/style.css      small additions to Bootstrap
 test/                     node:test tests (*.test.js) and helpers
@@ -172,7 +174,10 @@ status. Each order page shows a timeline (Placed, Processing, Shipped, Out for D
 and an estimated delivery date (5 days for Standard, 2 for Express). Guests keep their confirmation
 page for the visit; order tracking needs an account. Nobody can open another customer's order.
 
-There is no manager screen yet (Sprint 3), so move an order on from the terminal:
+Managers move orders on from **Orders** in the Manager Panel (`/manager/orders`): every order, newest
+first, filterable by status, with a menu that only offers later statuses (an order never moves back).
+Skipping ahead (Placed -> Shipped) records the steps in between, so the customer's timeline has a date
+for each. For testing you can also do it from the terminal:
 
 ```
 npm run order-status -- G20-3 Shipped

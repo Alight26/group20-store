@@ -1,0 +1,81 @@
+<%- include('partials/manager-header') %>
+<%
+  // Sprint 3, manager order status. orders = [{ id, user_id, full_name, email, status, total_cents,
+  // created_at, item_count }], newest first. laterStatuses(status) = the statuses it can move to.
+  const placedOn = (text) => toDate(text).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+%>
+<h1 class="h2 mb-1">Orders</h1>
+<p class="text-secondary">Move an order forward and the customer's tracking page updates straight away.</p>
+
+<form class="row g-2 align-items-end mb-4" action="/manager/orders" method="get">
+  <div class="col-8 col-md-4">
+    <label for="orders-status" class="form-label">Status</label>
+    <select id="orders-status" class="form-select" name="status">
+      <option value="">All statuses</option>
+      <% for (const option of statuses) { %>
+        <option value="<%= option %>"<%= status === option ? ' selected' : '' %>><%= option %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="col-4 col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-dark">Apply</button>
+    <% if (status) { %><a class="btn btn-outline-dark" href="/manager/orders">Clear</a><% } %>
+  </div>
+</form>
+
+<% if (orders.length === 0) { %>
+  <div class="panel text-center">
+    <p class="mb-2">No orders<%= status ? ` with the status "${status}"` : ' yet' %>.</p>
+    <% if (status) { %><a href="/manager/orders" class="btn btn-outline-dark">Show all orders</a><% } %>
+  </div>
+<% } else { %>
+  <div class="table-responsive inventory-table-wrap">
+    <table class="table align-middle mb-0 inventory-table">
+      <caption class="visually-hidden">Every order in the store, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Order</th>
+          <th scope="col">Placed</th>
+          <th scope="col">Customer</th>
+          <th scope="col" class="text-end">Items</th>
+          <th scope="col" class="text-end">Total</th>
+          <th scope="col">Status</th>
+          <th scope="col">Move to</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const order of orders) { %>
+          <% const number = formatOrderNumber(order.id); const next = laterStatuses(order.status); %>
+          <tr data-order-id="<%= order.id %>">
+            <th scope="row"><%= number %></th>
+            <td><%= placedOn(order.created_at) %></td>
+            <td>
+              <%= order.full_name %><% if (order.user_id === null) { %> <span class="text-secondary small">(Guest)</span><% } %>
+              <div class="small text-secondary"><%= order.email %></div>
+            </td>
+            <td class="text-end"><%= order.item_count %></td>
+            <td class="text-end"><%= formatPrice(order.total_cents) %></td>
+            <td><span class="status-pill<%= order.status === 'Delivered' ? ' status-delivered' : '' %>"><%= order.status %></span></td>
+            <td>
+              <% if (next.length === 0) { %>
+                <span class="text-secondary small">Complete</span>
+              <% } else { %>
+                <form class="d-flex gap-1" action="/manager/orders/<%= order.id %>/status" method="post">
+                  <input type="hidden" name="back" value="<%= back %>">
+                  <label class="visually-hidden" for="status-<%= order.id %>">New status for order <%= number %></label>
+                  <select id="status-<%= order.id %>" class="form-select form-select-sm status-select" name="status">
+                    <% for (const option of next) { %>
+                      <option value="<%= option %>"><%= option %></option>
+                    <% } %>
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-dark">Update</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('partials/manager-footer') %>
