@@ -64,6 +64,8 @@ test('the sidebar has the rating choices, keeps the choice, and shows a removabl
   for (const value of ['4', '3', '2', '1']) assert.match(form, new RegExp(`name="rating" value="${value}"`));
   assert.match(form, /name="rating" value="4" checked/);
   assert.match(form, /name="rating" value=""/); // "Any rating"
+  assert.match(form, /1 star &amp; up/);
+  assert.match(form, /2 stars &amp; up/);
   assert.match(html, /href="\/products\?q=ratingzz" aria-label="Remove filter 4\+ stars"/);
 });
 
