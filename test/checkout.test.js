@@ -192,6 +192,27 @@ test('each missing shipping field shows its own error, linked to the field; type
   assert.doesNotMatch(main, /id="co-city-error"/);
 });
 
+test('a valid phone and postal code are shown back as typed when another field is wrong (Sprint 3 fix)', async () => {
+  const client = createClient(server.base);
+  await addToCart(client, makeProduct());
+  const res = await placeOrder(client, { fullName: '', phone: '519-555-0142', postalCode: 'n2l3c5' });
+  assert.equal(res.status, 400);
+  const main = mainOf(res.html);
+  assert.match(main, /name="phone"[^>]*value="519-555-0142"/);
+  assert.match(main, /name="postalCode"[^>]*value="n2l3c5"/);
+});
+
+test('after a declined card the phone is shown back as typed, and a placed order saves it cleaned', async () => {
+  const client = createClient(server.base);
+  await addToCart(client, makeProduct());
+  const declined = await placeOrder(client, { cardNumber: '4000 0000 0000 0002', phone: '(519) 555-0142' });
+  assert.equal(declined.status, 402);
+  assert.match(mainOf(declined.html), /name="phone"[^>]*value="\(519\) 555-0142"/);
+
+  const id = await placeOrderOk(client, { phone: '(519) 555-0142' });
+  assert.equal(findOrder(id).phone, '5195550142');
+});
+
 test('card errors show per field, and the card number and CVV are never sent back (AC4)', async () => {
   const client = createClient(server.base);
   await addToCart(client, makeProduct());

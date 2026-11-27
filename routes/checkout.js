@@ -78,12 +78,13 @@ router.post('/checkout', (req, res) => {
   const { view, problems } = cartForCheckout(req);
   if (problems) return backToCart(req, res, problems);
 
-  const { values, card, errors } = checkout.validateCheckout(req.body || {});
-  if (Object.keys(errors).length > 0) return renderCheckout(res, 400, { view, values, errors });
+  // The form is shown again with what was typed (typed), the order saves the cleaned values.
+  const { values, typed, card, errors } = checkout.validateCheckout(req.body || {});
+  if (Object.keys(errors).length > 0) return renderCheckout(res, 400, { view, values: typed, errors });
 
   const payment = checkout.chargeCard(card);
   // 402 Payment Required: the form was fine, the payment was not. Nothing has been saved.
-  if (!payment.approved) return renderCheckout(res, 402, { view, values, declined: true });
+  if (!payment.approved) return renderCheckout(res, 402, { view, values: typed, declined: true });
 
   const totals = checkout.computeTotals(view.subtotalCents, values.shippingMethod);
   const result = checkout.placeOrder(req, { values, payment, lines: view.lines, totals });
