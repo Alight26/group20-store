@@ -212,3 +212,12 @@ test('localDay turns a local date into the start of that day', () => {
   assert.equal(day.getHours(), 0);
   assert.equal(localDay('2020-02-30'), null);
 });
+
+test('the report bars do not restyle the store category menu (both were once called category-bar)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'style.css'), 'utf8');
+  // The store's category menu (.category-bar) must never get a height or background of its own.
+  assert.doesNotMatch(css, /^\.category-bar\s*\{[^}]*\b(height|background)\b/m);
+  assert.match(css, /^\.category-meter \{/m);
+});

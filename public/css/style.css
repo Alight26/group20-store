@@ -278,6 +278,6 @@ select:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
 /* REP-2: S10 Sales Reports boxes and the "Sales by category" bars. */
 .report-box { border: 2px solid #444; padding: 1rem 1.25rem; background: #fff; }
 .category-row { display: grid; grid-template-columns: 8.5rem 1fr 9rem; align-items: center; gap: 0.75rem; padding: 0.35rem 0; }
-.category-bar { height: 1rem; background: #eee; border: 1px solid #999; }
-.category-bar span { display: block; height: 100%; background: #555; }
+.category-meter { height: 1rem; background: #eee; border: 1px solid #999; }
+.category-meter span { display: block; height: 100%; background: #555; }
 .category-revenue { text-align: right; white-space: nowrap; }

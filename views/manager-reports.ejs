@@ -88,7 +88,7 @@
           <% for (const row of report.categories) { %>
             <li class="category-row" data-category="<%= row.category %>">
               <span class="category-name"><%= row.category %></span>
-              <span class="category-bar" aria-hidden="true"><span style="width: <%= row.percent %>%"></span></span>
+              <span class="category-meter" aria-hidden="true"><span style="width: <%= row.percent %>%"></span></span>
               <span class="category-revenue"><%= formatPrice(row.revenueCents) %> (<%= row.percent %>%)</span>
             </li>
           <% } %>
