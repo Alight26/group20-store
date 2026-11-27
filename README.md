@@ -38,6 +38,16 @@ Tests use an in-memory database, so they never touch `data/store.db`.
 Managers use the same log-in page as customers and land on the **Manager Panel** (`/manager`). For
 local development only.
 
+## Manager Panel: Sales Reports (REP-2)
+
+`GET /manager/reports` (S10) is the panel's landing page. Pick **Today**, **Last 7 days**, **Last 30 days**
+(the default) or type a From / To date (both days included, in the store's local time). It shows
+revenue, orders, units sold, average order, the top 5 products (by units), sales by category, and
+low-stock alerts. **Revenue is product sales** (item price x quantity), before shipping and tax, so the
+total, the top products and the categories always add up to the same number. An empty range says
+"No sales between ...". **Export CSV** (`GET /manager/reports.csv`) downloads the same numbers.
+Rules: `lib/sales.js`.
+
 ## Manager Panel: Inventory (REP-4)
 
 Only managers can open `/manager/...`: a logged-out visitor is sent to log in, a customer gets
@@ -78,6 +88,7 @@ lib/
   flash.js                one-time messages shown at the top of the next page
   money.js                formatPrice(cents) -> "$79.99"
   inventory.js            REP-4: stock status (low = 5 or fewer), inventory filters, restock
+  sales.js                REP-2: date ranges, sales metrics, CSV export
 middleware/
   auth.js                 every request: who is logged in -> res.locals.user (or null)
   require-manager.js      REP-4: only managers past this point (log in / 403)
@@ -88,6 +99,7 @@ routes/
   pages.js                S1 home page, Privacy / Terms / Contact placeholders
   manager.js              REP-4: GET /manager, GET /manager/inventory, POST /manager/inventory/:id/restock
                           order status: GET /manager/orders, POST /manager/orders/:id/status
+                          REP-2: GET /manager/reports, GET /manager/reports.csv
 views/
   partials/header.ejs     header, search, nav, category bar, flash message
   partials/footer.ejs     footer
@@ -101,6 +113,7 @@ views/
   placeholder.ejs         simple page for placeholders and errors
   manager-inventory.ejs   S11 Inventory (Manager Panel)
   manager-orders.ejs      Orders: move an order's status forward (Manager Panel)
+  manager-reports.ejs     S10 Sales Reports (Manager Panel)
   partials/manager-header.ejs, manager-footer.ejs  Manager Panel layout (sidebar)
 public/css/style.css      small additions to Bootstrap
 test/                     node:test tests (*.test.js) and helpers

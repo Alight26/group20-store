@@ -1,0 +1,114 @@
+<%- include('partials/manager-header') %>
+<%#
+  REP-2, S10 Sales Reports. range = { range, from, to, label, error }; report = { orderCount,
+  revenueCents, unitsSold, averageOrderCents, topProducts, categories }; alerts = low/out products.
+%>
+<h1 class="h2 mb-1">Sales Reports</h1>
+<p class="text-secondary">Monitor store performance and support business decisions.</p>
+
+<% if (range.error) { %>
+  <div class="alert alert-danger" role="alert"><%= range.error %> Showing <%= range.label %> instead.</div>
+<% } %>
+
+<form class="row g-2 align-items-end mb-2" action="/manager/reports" method="get">
+  <div class="col-12 col-md-3">
+    <label for="report-range" class="form-label">Date range</label>
+    <select id="report-range" class="form-select" name="range">
+      <% for (const [key, preset] of Object.entries(presets)) { %>
+        <option value="<%= key %>"<%= range.range === key ? ' selected' : '' %>><%= preset.label %></option>
+      <% } %>
+      <option value="custom"<%= range.range === 'custom' ? ' selected' : '' %>>Custom (use From and To)</option>
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="report-from" class="form-label">From</label>
+    <input id="report-from" class="form-control" type="date" name="from" value="<%= fromText %>">
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="report-to" class="form-label">To</label>
+    <input id="report-to" class="form-control" type="date" name="to" value="<%= toText %>">
+  </div>
+  <div class="col-12 col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-dark">Apply</button>
+    <a class="btn btn-outline-dark" href="/manager/reports.csv?<%= exportQuery %>">Export CSV</a>
+  </div>
+</form>
+<p class="small text-secondary mb-4">
+  Showing <strong><%= range.label %></strong><% if (range.range !== 'custom') { %> (<%= showDay(range.from) %> to <%= showDay(range.to) %>)<% } %>.
+  Revenue is product sales, before shipping and tax.
+</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat-tile"><p class="stat-label">Revenue</p>
+    <p class="stat-value"><%= formatPrice(report.revenueCents) %></p></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-tile"><p class="stat-label">Orders</p>
+    <p class="stat-value"><%= report.orderCount %></p></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-tile"><p class="stat-label">Units sold</p>
+    <p class="stat-value"><%= report.unitsSold %></p></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-tile"><p class="stat-label">Average order</p>
+    <p class="stat-value"><%= report.averageOrderCents === null ? '-' : formatPrice(report.averageOrderCents) %></p></div>
+  </div>
+</div>
+
+<% if (report.orderCount === 0) { %>
+  <div class="panel text-center mb-4">
+    <p class="mb-0">No sales between <%= showDay(range.from) %> and <%= showDay(range.to) %>.</p>
+  </div>
+<% } else { %>
+  <div class="row g-3 mb-4">
+    <section class="col-12 col-lg-6" aria-labelledby="top-heading">
+      <div class="report-box h-100">
+        <h2 id="top-heading" class="h5">Top-selling products</h2>
+        <table class="table table-sm mb-0 top-products">
+          <thead><tr><th scope="col">Product</th><th scope="col" class="text-end">Units</th><th scope="col" class="text-end">Revenue</th></tr></thead>
+          <tbody>
+            <% for (const product of report.topProducts) { %>
+              <tr data-product="<%= product.name %>">
+                <td><%= product.name %></td>
+                <td class="text-end"><%= product.units %></td>
+                <td class="text-end"><%= formatPrice(product.revenueCents) %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="col-12 col-lg-6" aria-labelledby="category-heading">
+      <div class="report-box h-100">
+        <h2 id="category-heading" class="h5">Sales by category</h2>
+        <ul class="list-unstyled mb-0">
+          <% for (const row of report.categories) { %>
+            <li class="category-row" data-category="<%= row.category %>">
+              <span class="category-name"><%= row.category %></span>
+              <span class="category-meter" aria-hidden="true"><span style="width: <%= row.percent %>%"></span></span>
+              <span class="category-revenue"><%= formatPrice(row.revenueCents) %> (<%= row.percent %>%)</span>
+            </li>
+          <% } %>
+        </ul>
+      </div>
+    </section>
+  </div>
+<% } %>
+
+<section class="report-box" aria-labelledby="alerts-heading">
+  <h2 id="alerts-heading" class="h5">Low-stock alerts</h2>
+  <% if (alerts.length === 0) { %>
+    <p>Every product has more than 5 in stock.</p>
+  <% } else { %>
+    <ul>
+      <% for (const product of alerts) { %>
+        <li><%= productLabel(product) %>: <%= product.stock === 0 ? 'out of stock' : `${product.stock} left` %></li>
+      <% } %>
+    </ul>
+  <% } %>
+  <a class="btn btn-outline-dark" href="/manager/inventory">Go to Inventory</a>
+</section>
+<%- include('partials/manager-footer') %>

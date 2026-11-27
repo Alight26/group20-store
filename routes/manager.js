@@ -1,8 +1,9 @@
 // REP-4: the Manager Panel (wireframes S10/S11). Every route here is for managers only.
-// Pages: Inventory (REP-4), Orders (manager order status). REP-2 adds Sales Reports.
+// Pages: Sales Reports (REP-2), Inventory (REP-4), Orders (manager order status).
 const express = require('express');
 const inventory = require('../lib/inventory');
 const orders = require('../lib/orders');
+const sales = require('../lib/sales');
 const { formatOrderNumber } = require('../lib/checkout');
 const { productLabel } = require('../lib/cart');
 const { addFlash } = require('../lib/flash');
@@ -10,9 +11,43 @@ const { requireManager } = require('../middleware/require-manager');
 
 const router = express.Router();
 
-// The panel's landing page. Inventory for now; REP-2 makes it Sales Reports (S10).
+// The panel's landing page: Sales Reports (S10 is "Manager Dashboard / Sales Reports").
 router.get('/manager', requireManager, (req, res) => {
-  res.redirect('/manager/inventory');
+  res.redirect('/manager/reports');
+});
+
+// REP-2, S10: sales for a date range (presets or custom), plus low-stock alerts from REP-4.
+router.get('/manager/reports', requireManager, (req, res) => {
+  const range = sales.parseRange(req.query);
+  // Out of stock first, then low; the full list is on the Inventory page.
+  const alerts = [
+    ...inventory.findInventory({ status: 'out' }),
+    ...inventory.findInventory({ status: 'low' }),
+  ];
+  res.render('manager-reports', {
+    title: 'Sales Reports',
+    range,
+    presets: sales.PRESETS,
+    report: sales.salesReport(range.from, range.to),
+    fromText: sales.dayText(range.from),
+    toText: sales.dayText(range.to),
+    showDay: sales.showDay,
+    alerts,
+    // The same range for the Export link.
+    exportQuery: new URLSearchParams(
+      range.range === 'custom'
+        ? { range: 'custom', from: sales.dayText(range.from), to: sales.dayText(range.to) }
+        : { range: range.range },
+    ).toString(),
+  });
+});
+
+// REP-2: the same report as a CSV file (opens in Excel or Google Sheets).
+router.get('/manager/reports.csv', requireManager, (req, res) => {
+  const range = sales.parseRange(req.query);
+  const csv = sales.reportCsv(sales.salesReport(range.from, range.to), range);
+  res.attachment(`sales-report-${sales.dayText(range.from)}-to-${sales.dayText(range.to)}.csv`);
+  res.type('text/csv').send(csv);
 });
 
 // S11: every product row with its stock, a status badge, the summary tiles and the filters.
