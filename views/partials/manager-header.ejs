@@ -1,0 +1,50 @@
+<%
+  // REP-4: layout for every Manager Panel page (wireframes S10/S11): a sidebar instead of the
+  // store header. REP-2 adds "Sales Reports" and manager order status adds "Orders" to this list.
+  const managerLinks = [
+    { href: '/manager/inventory', label: 'Inventory' },
+  ];
+  const isCurrent = (href) => currentPath === href || currentPath.startsWith(`${href}/`);
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> - Manager Panel - Group 20 Store</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="manager-body">
+  <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
+
+  <div class="manager-shell">
+    <aside class="manager-sidebar d-flex flex-column">
+      <a href="/manager" class="brand d-flex align-items-center gap-2 text-decoration-none text-dark mb-4">
+        <span class="brand-logo" aria-hidden="true">G20</span>
+        <span class="manager-brand-name">Manager Panel</span>
+      </a>
+
+      <nav aria-label="Manager">
+        <ul class="nav flex-column">
+          <% for (const link of managerLinks) { %>
+            <li class="nav-item">
+              <a class="nav-link<%= isCurrent(link.href) ? ' active' : '' %>" href="<%= link.href %>"<% if (isCurrent(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+            </li>
+          <% } %>
+          <li class="nav-item"><a class="nav-link" href="/">View store</a></li>
+        </ul>
+      </nav>
+
+      <div class="manager-account mt-auto pt-3 border-top">
+        <p class="small text-secondary mb-1">Logged in as: <%= user.email %></p>
+        <form action="/logout" method="post">
+          <button type="submit" class="btn btn-link p-0 text-dark">Log out</button>
+        </form>
+      </div>
+    </aside>
+
+    <main id="main" class="manager-main">
+      <% for (const message of flash) { %>
+        <div class="alert alert-<%= message.type %>" role="<%= message.type === 'danger' ? 'alert' : 'status' %>"><%= message.text %></div>
+      <% } %>
