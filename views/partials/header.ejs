@@ -63,6 +63,10 @@
             <li class="nav-item">
               <a class="nav-link<%= isOrdersPage ? ' active' : '' %>" href="/orders"<% if (isOrdersPage) { %> aria-current="page"<% } %>>My Orders</a>
             </li>
+            <% if (user.role === 'manager') { %>
+              <%# REP-4: the way back to the Manager Panel from the store. %>
+              <li class="nav-item"><a class="nav-link" href="/manager">Manager Panel</a></li>
+            <% } %>
             <li class="nav-item"><span class="nav-link text-dark">Hi, <%= user.firstName %></span></li>
             <li class="nav-item">
               <form action="/logout" method="post">

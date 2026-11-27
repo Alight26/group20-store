@@ -10,6 +10,7 @@ const cartRoutes = require('./routes/cart');
 const productRoutes = require('./routes/products');
 const checkoutRoutes = require('./routes/checkout');
 const wishlistRoutes = require('./routes/wishlist');
+const managerRoutes = require('./routes/manager');
 const { countLines, productLabel } = require('./lib/cart');
 const { formatPrice } = require('./lib/money');
 const { CATEGORIES } = require('./lib/catalog');
@@ -80,6 +81,7 @@ app.use(cartRoutes);
 app.use(productRoutes);
 app.use(checkoutRoutes);
 app.use(wishlistRoutes);
+app.use(managerRoutes);
 // New feature routes go here (see README, Adding a feature).
 
 app.use((req, res) => {

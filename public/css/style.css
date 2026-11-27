@@ -223,3 +223,53 @@ select:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
 .review-body { white-space: pre-line; }
 /* Bootstrap's light-grey radio border is hard to see; a darker one meets contrast (as on checkout). */
 #reviews .form-check-input { border-color: #666; }
+
+/* REP-4: the Manager Panel layout (S10/S11): a grey sidebar on the left, the page on the right. */
+.manager-body { background: #fff; }
+.manager-shell { display: flex; min-height: 100vh; }
+.manager-sidebar {
+  width: 15rem;
+  flex-shrink: 0;
+  background: #f2f2f2;
+  border-right: 2px solid #444;
+  padding: 1.5rem 1rem;
+  /* Stays on screen while a long table scrolls, so Log out is always visible. */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.manager-brand-name { font-size: 1.25rem; font-weight: 700; }
+.manager-sidebar .nav-link { color: #222; padding: 0.6rem 0.75rem; border-radius: 0.25rem; }
+.manager-sidebar .nav-link:hover { text-decoration: underline; }
+.manager-sidebar .nav-link.active { background: #ddd; font-weight: 700; }
+.manager-main { flex-grow: 1; min-width: 0; padding: 2rem; }
+
+.stat-tile { border: 2px solid #444; background: #fafafa; padding: 0.75rem 1rem; height: 100%; }
+.stat-label { color: #555; font-size: 0.9rem; margin-bottom: 0.25rem; }
+.stat-value { font-size: 2rem; font-weight: 700; margin-bottom: 0; line-height: 1.1; }
+
+/* Only sideways scrolling on narrow screens; the 1px the table borders add must not make the box
+   scroll up and down on its own (it would catch the mouse wheel instead of the page). */
+.inventory-table-wrap { border: 2px solid #444; overflow-y: hidden; }
+.inventory-table thead th { background: #f0f0f0; border-bottom: 2px solid #444; white-space: nowrap; }
+.restock-input { width: 5.5rem; }
+
+/* Status badges: the word carries the meaning; the colour only helps. Dark text keeps contrast. */
+.stock-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #444;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.stock-ok { background: #e9f5ec; color: #1e5631; }
+.stock-low { background: #fff4d6; color: #6b4a00; }
+.stock-out { background: #fbe3e4; color: #8a1c24; font-weight: 700; }
+
+@media (max-width: 767.98px) {
+  .manager-shell { flex-direction: column; }
+  .manager-sidebar { width: auto; height: auto; position: static; border-right: 0; border-bottom: 2px solid #444; }
+  .manager-main { padding: 1rem; }
+}

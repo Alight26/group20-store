@@ -140,7 +140,11 @@ router.post('/login', async (req, res, next) => {
     await startNewSession(req);
 
     setAuthCookie(res, user);
-    res.redirect(safeNextPath(body.next));
+    // REP-4: managers use the same log-in and land on the Manager Panel, unless a link sent them
+    // somewhere else on purpose (?next=). Customers go back to where they were heading.
+    const defaultPage = user.role === 'manager' ? '/manager' : '/';
+    const nextPath = safeNextPath(body.next);
+    res.redirect(nextPath === '/' ? defaultPage : nextPath);
   } catch (err) {
     next(err);
   }

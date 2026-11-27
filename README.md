@@ -35,8 +35,19 @@ Tests use an in-memory database, so they never touch `data/store.db`.
 |---|---|
 | `manager@group20.store` | `Manager#2026` |
 
-Managers use the same log-in page as customers. In Sprint 1 they land on the home page like everyone
-else; the manager dashboard comes in Sprint 3. For local development only.
+Managers use the same log-in page as customers and land on the **Manager Panel** (`/manager`). For
+local development only.
+
+## Manager Panel: Inventory (REP-4)
+
+Only managers can open `/manager/...`: a logged-out visitor is sent to log in, a customer gets
+"This area is for store managers." (403). A manager also sees a **Manager Panel** link in the store header.
+
+`GET /manager/inventory` (S11) lists every product row with its stock and a status:
+**Out of stock** (0), **Low** (5 or fewer) or **OK**, plus tiles counting all, low and out-of-stock
+products. Filter with `q` (name), `category` and `status` (`ok`, `low`, `out`).
+**Restock** adds the quantity received (1 to 1000) to the stock. Stock lives only in
+`products.stock`, so the product page and checkout always show the same number. Rules: `lib/inventory.js`.
 
 ## Environment variables (all optional)
 
@@ -66,13 +77,16 @@ lib/
   catalog.js              UI-3/UI-4: listing query (search, category, filters, sort, pages), featured products
   flash.js                one-time messages shown at the top of the next page
   money.js                formatPrice(cents) -> "$79.99"
+  inventory.js            REP-4: stock status (low = 5 or fewer), inventory filters, restock
 middleware/
   auth.js                 every request: who is logged in -> res.locals.user (or null)
+  require-manager.js      REP-4: only managers past this point (log in / 403)
 routes/
   auth.js                 UI-6: GET /account, POST /register, POST /login, POST /logout
   cart.js                 UI-1: GET /cart, POST /cart/add, POST /cart/update, POST /cart/remove
   products.js             UI-3: GET /products (listing + search), GET /products/:id (product page)
   pages.js                S1 home page, Privacy / Terms / Contact placeholders
+  manager.js              REP-4: GET /manager, GET /manager/inventory, POST /manager/inventory/:id/restock
 views/
   partials/header.ejs     header, search, nav, category bar, flash message
   partials/footer.ejs     footer
@@ -84,6 +98,8 @@ views/
   products.ejs            S2 Product Listing / Search Results
   product.ejs             S3 Product Detail
   placeholder.ejs         simple page for placeholders and errors
+  manager-inventory.ejs   S11 Inventory (Manager Panel)
+  partials/manager-header.ejs, manager-footer.ejs  Manager Panel layout (sidebar)
 public/css/style.css      small additions to Bootstrap
 test/                     node:test tests (*.test.js) and helpers
 ```
@@ -192,8 +208,7 @@ The query is built in `lib/catalog.js` (`buildProductQuery`, `findFilterOptions`
 
 ## Not in this sprint
 
-Email verification, "Remember me", "Forgot password", the show-password button, redirecting managers
-to the dashboard, returning to the previous page after log-in, the My Account page, and real Terms /
+Email verification, "Remember me", "Forgot password", the show-password button, returning to the previous page after log-in, the My Account page, and real Terms /
 Privacy Policy pages. In the cart: promo codes, Move to wishlist, real product images, and keeping the price from when an item was added (the cart always
 shows the current price). In browsing: brand and rating filters, a price slider, review moderation and verified-purchase badges,
 image thumbnails and sub-categories.

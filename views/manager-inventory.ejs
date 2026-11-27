@@ -1,0 +1,101 @@
+<%- include('partials/manager-header') %>
+<%# REP-4: S11 Inventory. Stock, status badges, summary tiles, filters and Restock. %>
+<h1 class="h2 mb-1">Inventory</h1>
+<p class="text-secondary">Stock levels update automatically as orders are placed.</p>
+
+<form class="row g-2 align-items-end mb-4" action="/manager/inventory" method="get">
+  <div class="col-12 col-md-5">
+    <label for="inventory-search" class="form-label">Search products</label>
+    <input id="inventory-search" class="form-control" type="search" name="q" value="<%= filters.q %>" placeholder="Product name">
+  </div>
+  <div class="col-6 col-md-3">
+    <label for="inventory-category" class="form-label">Category</label>
+    <select id="inventory-category" class="form-select" name="category">
+      <option value="">All categories</option>
+      <% for (const category of categories) { %>
+        <option value="<%= category %>"<%= filters.category === category ? ' selected' : '' %>><%= category %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <label for="inventory-status" class="form-label">Stock status</label>
+    <select id="inventory-status" class="form-select" name="status">
+      <option value="">All</option>
+      <% for (const [key, label] of Object.entries(statuses)) { %>
+        <option value="<%= key %>"<%= filters.status === key ? ' selected' : '' %>><%= label %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="col-12 col-md-2 d-flex gap-2">
+    <button type="submit" class="btn btn-dark">Apply</button>
+    <% if (hasFilters) { %><a class="btn btn-outline-dark" href="/manager/inventory">Clear</a><% } %>
+  </div>
+</form>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-4">
+    <div class="stat-tile">
+      <p class="stat-label">Total products</p>
+      <p class="stat-value"><%= summary.total %></p>
+    </div>
+  </div>
+  <div class="col-12 col-sm-4">
+    <div class="stat-tile">
+      <p class="stat-label">Low stock (<%= lowStockLimit %> or fewer)</p>
+      <p class="stat-value"><%= summary.low %></p>
+    </div>
+  </div>
+  <div class="col-12 col-sm-4">
+    <div class="stat-tile">
+      <p class="stat-label">Out of stock</p>
+      <p class="stat-value"><%= summary.out %></p>
+    </div>
+  </div>
+</div>
+
+<% if (products.length === 0) { %>
+  <div class="panel text-center">
+    <p class="mb-2">No products match these filters.</p>
+    <a href="/manager/inventory" class="btn btn-outline-dark">Clear filters</a>
+  </div>
+<% } else { %>
+  <p class="text-secondary small mb-2" id="restock-help">Restock adds the quantity received (1 to <%= maxRestock %>) to the stock.</p>
+  <div class="table-responsive inventory-table-wrap">
+    <table class="table align-middle mb-0 inventory-table">
+      <caption class="visually-hidden">Stock level of every product</caption>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Product</th>
+          <th scope="col">Category</th>
+          <th scope="col" class="text-end">Price</th>
+          <th scope="col" class="text-end">In stock</th>
+          <th scope="col">Status</th>
+          <th scope="col">Restock</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const product of products) { %>
+          <% const label = productLabel(product); %>
+          <tr data-product-id="<%= product.id %>">
+            <td class="text-secondary">#<%= product.id %></td>
+            <td><a href="/products/<%= product.id %>"><%= label %></a></td>
+            <td><%= product.category %></td>
+            <td class="text-end"><%= formatPrice(product.price_cents) %></td>
+            <td class="text-end fw-semibold"><%= product.stock %></td>
+            <td><span class="stock-badge stock-<%= product.status.key %>"><%= product.status.label %></span></td>
+            <td>
+              <form class="d-flex gap-1" action="/manager/inventory/<%= product.id %>/restock" method="post">
+                <input type="hidden" name="back" value="<%= back %>">
+                <label class="visually-hidden" for="restock-<%= product.id %>">Quantity received for <%= label %></label>
+                <input id="restock-<%= product.id %>" class="form-control form-control-sm restock-input" type="number" name="quantity" min="1" max="<%= maxRestock %>" step="1" required aria-describedby="restock-help">
+                <button type="submit" class="btn btn-sm btn-outline-dark">Restock</button>
+              </form>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('partials/manager-footer') %>
