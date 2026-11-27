@@ -216,8 +216,9 @@ The listing reads these settings from the URL; every page link and the sort menu
 | `min`, `max` (UI-4) | `min=10&max=19.99` | price in dollars, both ends included; a bad price shows a message and is ignored |
 | `colour` (UI-4) | `colour=Blue&colour=Black` | any of the ticked colours |
 | `size` (UI-4) | `size=M&size=L` | any of the ticked sizes |
+| `rating` (Sprint 3) | `rating=4` | 4 stars & up: the average of every colour/size of the product; unreviewed products drop out |
 
-Filters: the sidebar on the listing sends `min`, `max`, `colour` and `size`. Different filters combine
+Filters: the sidebar on the listing sends `min`, `max`, `colour`, `size` and `rating`. Different filters combine
 (Blue AND size M AND under $50); ticked values inside one filter mean "any of these". The colour and
 size options are the ones in the current search or category. Each active filter shows as a chip whose
 x removes it; Clear all removes every filter but keeps the search, category and sort.
@@ -228,7 +229,7 @@ The query is built in `lib/catalog.js` (`buildProductQuery`, `findFilterOptions`
 
 Email verification, "Remember me", "Forgot password", the show-password button, returning to the previous page after log-in, the My Account page, and real Terms /
 Privacy Policy pages. In the cart: promo codes, Move to wishlist, real product images, and keeping the price from when an item was added (the cart always
-shows the current price). In browsing: brand and rating filters, a price slider, review moderation and verified-purchase badges,
+shows the current price). In browsing: a brand filter, a price slider, review moderation and verified-purchase badges,
 image thumbnails and sub-categories.
 At checkout: PayPal, a real payment provider, a separate billing address, saved addresses, confirmation
 emails, and order tracking (status timeline, carrier, My orders - REP-1).
