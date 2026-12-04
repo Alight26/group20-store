@@ -1,4 +1,4 @@
-// Fills the database with sample products and one manager account.
+// Fills the database with sample products, one manager account and one test customer.
 // Safe to run many times: it only adds what is missing.
 //   npm run seed          (npm start also runs it, so a fresh clone just works)
 const bcrypt = require('bcryptjs');
@@ -8,6 +8,11 @@ const CATEGORIES = ['Electronics', 'Clothing', 'Home & Kitchen', 'Sports', 'Book
 // The manager logs in on the same S7 page as customers. Documented in the README.
 const MANAGER_EMAIL = 'manager@group20.store';
 const MANAGER_PASSWORD = 'Manager#2026';
+
+// A ready-made customer so a grader can try the logged-in features without signing up.
+// The password follows the sign-up rules (8+ characters, a number, a symbol). Documented in the README.
+const CUSTOMER_EMAIL = 'customer@group20.store';
+const CUSTOMER_PASSWORD = 'Customer#2026';
 
 // [name, description, category, price in cents, colour, size, stock]
 // One colour + one size per row, so the same shirt in two colours is two rows.
@@ -62,6 +67,15 @@ async function seed(db) {
        VALUES ('Store', 'Manager', ?, ?, 'manager')`,
     ).run(MANAGER_EMAIL, passwordHash);
   }
+
+  const customer = db.prepare('SELECT id FROM users WHERE email = ?').get(CUSTOMER_EMAIL);
+  if (!customer) {
+    const passwordHash = await bcrypt.hash(CUSTOMER_PASSWORD, 10);
+    db.prepare(
+      `INSERT INTO users (first_name, last_name, email, password_hash, role)
+       VALUES ('Test', 'Customer', ?, ?, 'customer')`,
+    ).run(CUSTOMER_EMAIL, passwordHash);
+  }
 }
 
 // Run directly with "npm run seed".
@@ -70,4 +84,6 @@ if (require.main === module) {
   seed(db).then(() => console.log('Seed data is in place.'));
 }
 
-module.exports = { seed, CATEGORIES, MANAGER_EMAIL, MANAGER_PASSWORD };
+module.exports = {
+  seed, CATEGORIES, MANAGER_EMAIL, MANAGER_PASSWORD, CUSTOMER_EMAIL, CUSTOMER_PASSWORD,
+};

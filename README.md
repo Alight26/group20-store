@@ -17,8 +17,8 @@ npm start
 
 Open http://localhost:3000.
 
-`npm start` creates the database (`data/store.db`) and adds the sample products and the manager account
-the first time. To add them without starting the server, run `npm run seed` (safe to run again).
+`npm start` creates the database (`data/store.db`) and adds the sample products and the two test
+accounts the first time. To add them without starting the server, run `npm run seed` (safe to run again).
 To start over with a fresh database, stop the server and delete `data/store.db`.
 
 ## Tests
@@ -29,14 +29,16 @@ npm test
 
 Tests use an in-memory database, so they never touch `data/store.db`.
 
-## Seeded manager account
+## Test accounts
 
-| Email | Password |
-|---|---|
-| `manager@group20.store` | `Manager#2026` |
+| Role | Email | Password |
+|---|---|---|
+| Customer | `customer@group20.store` | `Customer#2026` |
+| Manager | `manager@group20.store` | `Manager#2026` |
 
-Managers use the same log-in page as customers and land on the **Manager Panel** (`/manager`). For
-local development only.
+Both log in on the **Account** page (`/account`). The customer can use the cart, checkout, My Orders,
+the wishlist and reviews; you can also create your own customer account on the same page. Managers land
+on the **Manager Panel** (`/manager`). For local development only.
 
 ## Manager Panel: Sales Reports (REP-2)
 
@@ -79,7 +81,7 @@ app.js                    builds the Express app: middleware, routes, 404 and er
 db/
   index.js                opens SQLite and creates the tables
   schema.sql              the tables (users, products, carts, cart_items)
-  seed.js                 sample products (7 categories) + the manager account
+  seed.js                 sample products (7 categories) + the two test accounts
 lib/
   validate-registration.js  Create Account form rules
   auth-token.js           JWT sign/verify and the log-in cookie
