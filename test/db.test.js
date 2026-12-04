@@ -4,7 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { seed, MANAGER_EMAIL, MANAGER_PASSWORD, CATEGORIES } = require('../db/seed');
+const {
+  seed, MANAGER_EMAIL, MANAGER_PASSWORD, CUSTOMER_EMAIL, CUSTOMER_PASSWORD, CATEGORIES,
+} = require('../db/seed');
 
 test('seed fills products in all 7 categories, including out-of-stock ones', async () => {
   await seed(db);
@@ -30,6 +32,14 @@ test('seed creates one manager whose documented password works', async () => {
   assert.equal(managers.length, 1);
   assert.equal(managers[0].email, MANAGER_EMAIL);
   assert.equal(await bcrypt.compare(MANAGER_PASSWORD, managers[0].password_hash), true);
+});
+
+test('seed creates one test customer whose documented password works', async () => {
+  await seed(db);
+  const customers = db.prepare('SELECT * FROM users WHERE email = ?').all(CUSTOMER_EMAIL);
+  assert.equal(customers.length, 1);
+  assert.equal(customers[0].role, 'customer');
+  assert.equal(await bcrypt.compare(CUSTOMER_PASSWORD, customers[0].password_hash), true);
 });
 
 test('products reject an unknown category, negative price and negative stock', () => {
